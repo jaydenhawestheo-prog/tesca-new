@@ -183,7 +183,7 @@ function moveShipToTouch(e) {
     if (!run || !ship) return;
     e.preventDefault();
     const rect = cv.getBoundingClientRect();
-    const touch = e.touches;
+    const touch = e.touches[0];
     const scaleX = cv.width / rect.width;
     const targetX = (touch.clientX - rect.left) * scaleX - ship.w / 2;
     ship.x = Math.max(12, Math.min(cv.width - ship.w - 12, targetX));
@@ -193,6 +193,7 @@ cv.addEventListener("touchstart", moveShipToTouch, { passive: false });
 cv.addEventListener("touchmove", moveShipToTouch, { passive: false });
 cv.addEventListener("touchend", () => { keys["Space"] = false; });
 </script></body></html>"""
+
 
 
 
