@@ -1,4 +1,4 @@
-import json
+﻿import json
 import os
 import random
 import urllib.request
@@ -124,10 +124,47 @@ def casual_chat():
         return {"type": "chat", "title": "Catch you later!", "text": "Come back anytime you need quick answers, memes, or a round of Tesca Space."}
     return {}
 
+import math
+import re
+
+LOCAL_DOCS = {}
+LOCAL_INDEX = {}
+try:
+    with open(os.path.join(BASE_DIR, "index.json"), "r", encoding="utf-8") as f:
+        _idx_data = json.load(f)
+        LOCAL_DOCS = _idx_data.get("documents", {})
+        LOCAL_INDEX = _idx_data.get("inverted_index", {})
+except Exception as e:
+    app.logger.warning("Could not load index.json: %s", e)
+
+@app.route("/api/local-search")
+def api_local_search():
+    q = request.args.get("q", "").strip()
+    if not q or not LOCAL_DOCS:
+        return {"results": []}
+    words = re.findall(r"\w+", q.lower())
+    scores = {}
+    total_docs = len(LOCAL_DOCS)
+    for w in words:
+        doc_ids = LOCAL_INDEX.get(w, [])
+        if not doc_ids:
+            continue
+        idf = math.log((total_docs + 1) / (len(doc_ids) + 1)) + 0.1
+        for did in doc_ids:
+            scores[did] = scores.get(did, 0) + idf
+    ranked = sorted(scores.items(), key=lambda x: x[1], reverse=True)[:3]
+    out = []
+    for did, sc in ranked:
+        doc = LOCAL_DOCS.get(str(did))
+        if doc:
+            out.append({"url": doc["url"], "snippet": doc["text"][:220].strip()})
+    return {"results": out}
+
 @app.route('/ping')
 def ping():
     return 'OK', 200
 
 if __name__ == '__main__':
     app.run(host="127.0.0.1", port=int(os.environ.get("PORT", 5001)))
+
 

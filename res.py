@@ -12,3 +12,4 @@ RESULTS_HTML = """<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><me
 <div id="resOut"><p>Searching Tesca...</p></div></main></div>__JS__
 <script>loadResults({{q|tojson}}, {{lucky|tojson}});</script></body></html>""".replace("__STYLE__", STYLE).replace("__JS__", JS)
 
+
