@@ -37,7 +37,7 @@ canvas{touch-action:none;background:radial-gradient(circle at 50% 40%,#0f1e45 0%
     <div class="bw-badge">&#9733; Sector Cleared &#9733;</div>
     <div style="font-size:3rem;line-height:1;margin-bottom:10px;filter:grayscale(100%)">&#127942;</div>
     <h2 style="font-size:1.85rem;font-weight:900;line-height:1.2;margin-bottom:10px;letter-spacing:-0.5px">Congrads You Beat the Boss !!</h2>
-    <p style="font-size:0.95rem;font-weight:600;color:#333333;margin-bottom:22px;padding:8px 12px;background:#f2f2f2;border:1.5px dashed #000000;border-radius:10px">Boss Bonus: <strong>+150 PTS</strong> &bull; Total Score: <strong id="bwScore">0</strong></p>
+    <p style="font-size:0.95rem;font-weight:600;color:#333333;margin-bottom:22px;padding:8px 12px;background:#f2f2f2;border:1.5px dashed #000000;border-radius:10px"><span id="bwBossName" style="display:block;font-size:0.82rem;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px">BOSS DEFEATED</span>Bonus: <strong>+150 PTS</strong> &bull; Reward: <strong>+1 LIFE &amp; SHIELD</strong><br>Total Score: <strong id="bwScore">0</strong></p>
     <button type="button" class="bw-btn" onclick="resumeGame()">Continue Playing &#9654;</button>
     <div style="font-size:0.76rem;color:#555555;margin-top:10px;font-weight:600">Press ENTER to continue</div>
   </div>
@@ -46,13 +46,22 @@ canvas{touch-action:none;background:radial-gradient(circle at 50% 40%,#0f1e45 0%
 const cv=document.getElementById("cv"),ctx=cv.getContext("2d"),scE=document.getElementById("sc"),hiE=document.getElementById("hi"),lvE=document.getElementById("lv"),bdg=document.getElementById("bdg"),ov=document.getElementById("ov"),ot=document.getElementById("ot"),sub=document.getElementById("sub");
 const actx=new (window.AudioContext||window.webkitAudioContext)();
 function sfx(f,t,d,v){try{if(actx.state==="suspended")actx.resume();const o=actx.createOscillator(),g=actx.createGain();o.type=t;o.frequency.setValueAtTime(f,actx.currentTime);o.frequency.exponentialRampToValueAtTime(f*0.35,actx.currentTime+d);g.gain.setValueAtTime(v,actx.currentTime);g.gain.exponentialRampToValueAtTime(0.001,actx.currentTime+d);o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+d);}catch(e){}}
-let powers=[],triple=0,shield=false,boss=null,bossShots=[],nextBoss=500,pops=[];
-window.addEventListener("keydown",e=>{if(e.key==="Enter"&&document.getElementById("bwWin").style.display==="flex"){e.preventDefault();resumeGame();return;}if(e.key==="Enter"&&document.getElementById("bwWin").style.display==="flex"){e.preventDefault();resumeGame();return;}if(typeof run!=="undefined"&&run){if(e.key.toLowerCase()==="h"){shield=!shield;sfx(600,"sine",0.12,0.08);}if(e.key.toLowerCase()==="b"&&!boss){vaporizeRocks();boss={x:380,y:82,r:54,vx:2.4,hp:24,maxHp:24,cd:45};pops.push({x:380,y:120,t:"BOSS INCOMING!",life:50,c:"#f43f5e"});}}});
+let powers=[],triple=0,shield=false,boss=null,bossShots=[],nextBoss=500,pops=[],bossWave=0;
+const BOSS_NAMES=["CRIMSON DREADNOUGHT","IRON VIPER","VOID REAPER","SOLAR TITAN","OMEGA OVERLORD"];
+function spawnBoss(hp){
+  bossWave++;
+  const bName=BOSS_NAMES[(bossWave-1)%BOSS_NAMES.length]+" (WAVE "+bossWave+")";
+  vaporizeRocks();
+  boss={x:380,y:86,r:54,vx:2.3+Math.min(bossWave*0.35,2.2),hp:hp,maxHp:hp,cd:45,wave:bossWave,name:bName,burst:0};
+  pops.push({x:380,y:125,t:bName+" INCOMING!",life:58,c:"#f43f5e"});
+  sfx(220,"sawtooth",0.3,0.1);
+}
+window.addEventListener("keydown",e=>{if(e.key==="Enter"&&document.getElementById("bwWin").style.display==="flex"){e.preventDefault();resumeGame();return;}if(e.key==="Enter"&&document.getElementById("bwWin").style.display==="flex"){e.preventDefault();resumeGame();return;}if(typeof run!=="undefined"&&run){if(e.key.toLowerCase()==="h"){shield=!shield;sfx(600,"sine",0.12,0.08);}if(e.key.toLowerCase()==="b"&&!boss){spawnBoss(24+bossWave*8);}}});
 let ship,lasers,rocks,sparks,stars,score,best=+(localStorage.getItem("tesca-hi")||0),lives,run=false,keys={},sec="",slow=false,shake=0;
 hiE.textContent=best;
 function initStars(){stars=Array.from({length:80},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,r:Math.random()*1.8+.4,s:Math.random()*1.8+.4,a:Math.random()}));}
 function showHelp(){run=false;ot.textContent="Tesca Space";sub.textContent="How to Play";ov.style.display="block";}
-function resumeGame(){document.getElementById("bwWin").style.display="none";run=true;cv.focus();requestAnimationFrame(loop);}function start(){document.getElementById("bwWin").style.display="none";ship={x:358,y:440,w:44,h:40,spd:6.5,cd:0};lasers=[];rocks=[];sparks=[];powers=[];triple=0;shield=false;boss=null;bossShots=[];nextBoss=500;pops=[];score=0;lives=3;run=true;slow=false;shake=0;bdg.textContent="";scE.textContent=0;lvE.textContent=3;ov.style.display="none";cv.focus();initStars();requestAnimationFrame(loop);}
+function resumeGame(){document.getElementById("bwWin").style.display="none";run=true;cv.focus();requestAnimationFrame(loop);}function start(){document.getElementById("bwWin").style.display="none";ship={x:358,y:440,w:44,h:40,spd:6.5,cd:0};lasers=[];rocks=[];sparks=[];powers=[];triple=0;shield=false;boss=null;bossShots=[];nextBoss=500;pops=[];bossWave=0;score=0;lives=3;run=true;slow=false;shake=0;bdg.textContent="";scE.textContent=0;lvE.textContent=3;ov.style.display="none";cv.focus();initStars();requestAnimationFrame(loop);}
 document.addEventListener("keydown",e=>{keys[e.code]=true;if(e.code==="Space"&&run)e.preventDefault();if(e.key.length===1&&run){sec=(sec+e.key.toLowerCase()).slice(-4);if(sec==="slow"){slow=!slow;bdg.textContent=slow?"[SLOW-MO]":"";}}});
 document.addEventListener("keyup",e=>{keys[e.code]=false;});
 function boom(x,y,col){for(let i=0;i<14;i++){const a=Math.random()*Math.PI*2,v=Math.random()*4+1;sparks.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:24,col});}}
@@ -86,10 +95,23 @@ if(hit)continue;
 if(Math.hypot(ship.x+22-rk.x,ship.y+20-rk.y)<rk.r+16){rocks.splice(i,1);boom(rk.x,rk.y,"#ef4444");hurt(true);}
 else if(rk.y-rk.r>cv.height){rocks.splice(i,1);hurt();}
 }
-if(!boss&&score>=nextBoss){const hp=24+Math.floor(score/500)*8;vaporizeRocks();boss={x:380,y:82,r:54,vx:2.4,hp:hp,maxHp:hp,cd:45};nextBoss+=500;pops.push({x:380,y:120,t:"BOSS INCOMING!",life:50,c:"#f43f5e"});sfx(220,"sawtooth",0.3,0.1);}
+if(!boss&&score>=nextBoss){const hp=24+bossWave*10;spawnBoss(hp);nextBoss+=500;}
 if(boss){
   boss.x+=boss.vx*(slow?0.5:1);if(boss.x<65||boss.x>cv.width-65)boss.vx*=-1;
-  boss.cd--;if(boss.cd<=0){bossShots.push({x:boss.x-18,y:boss.y+24},{x:boss.x+18,y:boss.y+24});boss.cd=slow?75:45;}
+  boss.cd--;
+if(boss.cd<=0){
+  const w=boss.wave||1;
+  if(w===1){
+    bossShots.push({x:boss.x-18,y:boss.y+24,vx:0,vy:4.8},{x:boss.x+18,y:boss.y+24,vx:0,vy:4.8});
+  }else if(w===2){
+    [-1.6,0,1.6].forEach(vx=>bossShots.push({x:boss.x,y:boss.y+28,vx:vx,vy:5.0}));
+  }else{
+    const ang=Math.atan2((ship.y+20)-(boss.y+28),(ship.x+22)-boss.x);
+    bossShots.push({x:boss.x,y:boss.y+28,vx:Math.cos(ang)*5.5,vy:Math.sin(ang)*5.5});
+    [-2.4,-1.2,1.2,2.4].forEach(vx=>bossShots.push({x:boss.x,y:boss.y+26,vx:vx,vy:5.1}));
+  }
+  boss.cd=slow?72:Math.max(28,46-w*3);
+}
           ctx.save();ctx.translate(boss.x,boss.y);
   if(boss.flash>0){boss.flash--;ctx.filter="brightness(2.2)";}
 
@@ -157,7 +179,10 @@ if(boss){
   ctx.fillStyle="#475569";ctx.fillRect(-10,42,3,13);ctx.fillRect(7,42,3,13);
 
   ctx.filter="none";
-  // Armored Boss HP Bar
+  // Boss Wave Title
+ctx.fillStyle="#f8fafc";ctx.font="bold 11px Segoe UI,Arial";ctx.textAlign="center";
+ctx.fillText(boss.name||"BOSS",0,-75);
+// Armored Boss HP Bar
   ctx.fillStyle="rgba(2,6,23,.92)";ctx.fillRect(-56,-70,112,9);
   ctx.strokeStyle="#64748b";ctx.lineWidth=1;ctx.strokeRect(-56,-70,112,9);
   const hpG=ctx.createLinearGradient(-54,0,54,0);hpG.addColorStop(0,"#dc2626");hpG.addColorStop(1,"#fca5a5");
@@ -165,7 +190,7 @@ if(boss){
   ctx.restore();
   for(let j=lasers.length-1;j>=0;j--){const b=lasers[j];if(Math.hypot(b.x+2-boss.x,b.y-boss.y)<boss.r){lasers.splice(j,1);boss.hp--;boss.flash=3;sfx(400,"square",0.05,0.05);if(boss.hp<=0){boom(boss.x,boss.y,"#a855f7");pops.push({x:boss.x,y:boss.y,t:"+150 BOSS!",life:45,c:"#a855f7"});sfx(150,"sawtooth",0.4,0.14);score+=150;scE.textContent=score;boss=null;bossShots=[];run=false;keys={};document.getElementById("bwScore").textContent=score;document.getElementById("bwWin").style.display="flex";sfx(523,"triangle",0.12,0.12);setTimeout(()=>sfx(659,"triangle",0.12,0.12),110);setTimeout(()=>sfx(784,"triangle",0.25,0.14),220);break;}}}
 }
-for(let i=bossShots.length-1;i>=0;i--){const s=bossShots[i];s.y+=4.8*(slow?0.5:1);ctx.fillStyle="#f43f5e";ctx.beginPath();ctx.arc(s.x,s.y,5,0,Math.PI*2);ctx.fill();if(Math.hypot(s.x-(ship.x+22),s.y-(ship.y+20))<22){bossShots.splice(i,1);hurt(true);}else if(s.y>cv.height+15)bossShots.splice(i,1);}
+for(let i=bossShots.length-1;i>=0;i--){const s=bossShots[i];s.x+=(s.vx||0)*(slow?0.5:1);s.y+=(s.vy||4.8)*(slow?0.5:1);ctx.fillStyle="#f43f5e";ctx.beginPath();ctx.arc(s.x,s.y,5,0,Math.PI*2);ctx.fill();if(Math.hypot(s.x-(ship.x+22),s.y-(ship.y+20))<22){bossShots.splice(i,1);hurt(true);}else if(s.y>cv.height+15)bossShots.splice(i,1);}
 for(let i=pops.length-1;i>=0;i--){const p=pops[i];p.y-=0.9;p.life--;ctx.save();ctx.globalAlpha=Math.max(0,p.life/30);ctx.fillStyle=p.c;ctx.font="bold 13px Arial";ctx.textAlign="center";ctx.fillText(p.t,p.x,p.y);ctx.restore();if(p.life<=0)pops.splice(i,1);}for(let i=powers.length-1;i>=0;i--){const w=powers[i];w.y+=2.2;ctx.fillStyle=w.t==="triple"?"#38bdf8":(w.t==="shield"?"#2dd4bf":"#f43f5e");ctx.beginPath();ctx.arc(w.x,w.y,11,0,Math.PI*2);ctx.fill();ctx.fillStyle="#fff";ctx.font="bold 11px Arial";ctx.textAlign="center";ctx.fillText(w.t==="triple"?"3X":(w.t==="shield"?"S":"+1"),w.x,w.y+4);if(Math.hypot(ship.x+22-w.x,ship.y+20-w.y)<28){sfx(880,"sine",0.18,0.1);if(w.t==="triple")triple=35;else if(w.t==="shield")shield=true;else{lives++;lvE.textContent=lives;}powers.splice(i,1);}else if(w.y>cv.height+20)powers.splice(i,1);}for(let i=sparks.length-1;i>=0;i--){const p=sparks[i];p.x+=p.vx;p.y+=p.vy;p.life--;ctx.globalAlpha=p.life/24;ctx.fillStyle=p.col;ctx.fillRect(p.x,p.y,3,3);if(p.life<=0)sparks.splice(i,1);}
 ctx.globalAlpha=1;ctx.restore();requestAnimationFrame(loop);}
 function bindTouchBtn(id, code) {
@@ -193,6 +218,7 @@ cv.addEventListener("touchstart", moveShipToTouch, { passive: false });
 cv.addEventListener("touchmove", moveShipToTouch, { passive: false });
 cv.addEventListener("touchend", () => { keys["Space"] = false; });
 </script></body></html>"""
+
 
 
 
