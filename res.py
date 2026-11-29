@@ -184,7 +184,7 @@ RESULTS_HTML = r"""<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><m
       if (mode === "images" && !imgGrid.dataset.loaded) {
         imgGrid.dataset.loaded = "1";
         imgGrid.innerHTML = "<p>Loading images...</p>";
-        const apiBase = "https://" + "en.wikipedia.org" + "/w/api.php";
+        const apiBase = "https://en.wikipedia.org/w/api.php";
         const imgUrl = apiBase + "?action=query&generator=search&gsrsearch=" + encodeURIComponent(q) + "&gsrlimit=16&prop=pageimages&piprop=thumbnail&pithumbsize=400&pilimit=max&format=json&origin=*";
         fetch(imgUrl)
           .then(r => r.json())
