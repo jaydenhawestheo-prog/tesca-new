@@ -100,6 +100,7 @@ RESULTS_HTML = r"""<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><m
   // 5. Tesca Web Index (Hybrid Local Search from index.json)
   const idxBox = document.createElement("div");
   idxBox.id = "tescaIndexOut";
+  idxBox.style.cssText = "margin-top:36px;padding-top:12px;display:block";
   target.parentNode.appendChild(idxBox);
   fetch("/api/local-search?q=" + encodeURIComponent(q))
     .then(r => r.json())
