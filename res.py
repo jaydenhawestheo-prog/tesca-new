@@ -145,7 +145,7 @@ RESULTS_HTML = r"""<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><m
       const imgHtml = (data.thumbnail && data.thumbnail.source)
         ? `<img src="${data.thumbnail.source}" alt="${data.title}" style="width:100%;max-height:210px;object-fit:cover;border-radius:12px;margin-bottom:12px">`
         : "";
-      kpBox.innerHTML = `${imgHtml}<div style="font-size:.72rem;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--acc,#1a73e8)">Knowledge Panel</div><h2 style="font-size:1.35rem;margin:4px 0">${data.title}</h2><div style="font-size:.85rem;color:var(--sub,#5f6368);margin-bottom:10px">${data.description || ""}</div><p style="font-size:.92rem;line-height:1.55">${data.extract}</p>`;
+      kpBox.innerHTML = `<div style="font-size:.72rem;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--acc,#1a73e8)">Knowledge Panel</div><h2 style="font-size:1.35rem;margin:4px 0">${data.title}</h2><div style="font-size:.85rem;color:var(--sub,#5f6368);margin-bottom:10px">${data.description || ""}</div><p style="font-size:.92rem;line-height:1.55">${data.extract}</p>`;
       box.appendChild(kpBox);
     }).catch(() => {});
 
