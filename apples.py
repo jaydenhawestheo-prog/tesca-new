@@ -152,7 +152,7 @@ def api_local_search():
         idf = math.log((total_docs + 1) / (len(doc_ids) + 1)) + 0.1
         for did in doc_ids:
             scores[did] = scores.get(did, 0) + idf
-    ranked = sorted(scores.items(), key=lambda x: x[1], reverse=True)[:3]
+    ranked = sorted(scores.items(), key=lambda item: item[1], reverse=True)[:3]
     out = []
     for did, sc in ranked:
         doc = LOCAL_DOCS.get(str(did))
@@ -166,6 +166,7 @@ def ping():
 
 if __name__ == '__main__':
     app.run(host="127.0.0.1", port=int(os.environ.get("PORT", 5001)))
+
 
 
 

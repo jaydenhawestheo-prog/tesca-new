@@ -13,3 +13,4 @@ RESULTS_HTML = """<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><me
 <script>loadResults({{q|tojson}}, {{lucky|tojson}});</script></body></html>""".replace("__STYLE__", STYLE).replace("__JS__", JS)
 
 
+
