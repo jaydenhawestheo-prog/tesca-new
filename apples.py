@@ -142,7 +142,8 @@ def api_local_search():
     q = request.args.get("q", "").strip()
     if not q or not LOCAL_DOCS:
         return {"results": []}
-    words = re.findall(r"\w+", q.lower())
+    ql = q.lower()
+    words = re.findall(r"\w+", ql)
     scores = {}
     total_docs = len(LOCAL_DOCS)
     for w in words:
@@ -151,13 +152,27 @@ def api_local_search():
             continue
         idf = math.log((total_docs + 1) / (len(doc_ids) + 1)) + 0.1
         for did in doc_ids:
-            scores[did] = scores.get(did, 0) + idf
+            doc_text = LOCAL_DOCS.get(str(did), {}).get("text", "").lower()
+            tf = min(doc_text.count(w), 15)
+            scores[did] = scores.get(did, 0) + idf * (1 + math.log1p(tf))
+    for did in list(scores.keys()):
+        doc = LOCAL_DOCS.get(str(did), {})
+        if ql in doc.get("text", "").lower():
+            scores[did] *= 2.5
+        if ql.replace(" ", "-") in doc.get("url", "").lower():
+            scores[did] *= 1.5
     ranked = sorted(scores.items(), key=lambda item: item[1], reverse=True)[:3]
     out = []
     for did, sc in ranked:
         doc = LOCAL_DOCS.get(str(did))
         if doc:
-            out.append({"url": doc["url"], "snippet": doc["text"][:220].strip()})
+            txt = doc["text"]
+            idx = txt.lower().find(ql)
+            if idx == -1 and words:
+                idx = txt.lower().find(words[0])
+            start = max(0, idx - 60) if idx != -1 else 0
+            snippet = ("..." if start > 0 else "") + txt[start:start + 220].strip()
+            out.append({"url": doc["url"], "snippet": snippet})
     return {"results": out}
 
 @app.route('/ping')
@@ -166,6 +181,7 @@ def ping():
 
 if __name__ == '__main__':
     app.run(host="127.0.0.1", port=int(os.environ.get("PORT", 5001)))
+
 
 
 
