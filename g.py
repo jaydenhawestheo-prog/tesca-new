@@ -43,6 +43,8 @@ canvas{touch-action:none;background:radial-gradient(circle at 50% 40%,#0f1e45 0%
   </div>
 </div>
 <script>
+const isMobile = ("ontouchstart" in window) || (navigator.maxTouchPoints > 0) || window.innerWidth <= 768;
+
 const cv=document.getElementById("cv"),ctx=cv.getContext("2d"),scE=document.getElementById("sc"),hiE=document.getElementById("hi"),lvE=document.getElementById("lv"),bdg=document.getElementById("bdg"),ov=document.getElementById("ov"),ot=document.getElementById("ot"),sub=document.getElementById("sub");
 const actx=new (window.AudioContext||window.webkitAudioContext)();
 function sfx(f,t,d,v){try{if(actx.state==="suspended")actx.resume();const o=actx.createOscillator(),g=actx.createGain();o.type=t;o.frequency.setValueAtTime(f,actx.currentTime);o.frequency.exponentialRampToValueAtTime(f*0.35,actx.currentTime+d);g.gain.setValueAtTime(v,actx.currentTime);g.gain.exponentialRampToValueAtTime(0.001,actx.currentTime+d);o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+d);}catch(e){}}
@@ -67,7 +69,7 @@ document.addEventListener("keyup",e=>{keys[e.code]=false;});
 function boom(x,y,col){for(let i=0;i<14;i++){const a=Math.random()*Math.PI*2,v=Math.random()*4+1;sparks.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:24,col});}}
 function vaporizeRocks(){rocks.forEach(rk=>boom(rk.x,rk.y,"#fb923c"));rocks=[];}
 function hurt(direct=false){if(direct&&shield){shield=false;boom(ship.x+22,ship.y+20,"#2dd4bf");pops.push({x:ship.x+22,y:ship.y,t:"BLOCKED!",life:32,c:"#2dd4bf"});sfx(300,"sawtooth",0.2,0.1);return;}lives--;lvE.textContent=lives;shake=10;if(lives<=0){run=false;if(score>best){best=score;localStorage.setItem("tesca-hi",best);hiE.textContent=best;}ot.textContent="Game Over!";sub.textContent="Final Score: "+score+" | Best: "+best;ov.style.display="block";}}
-function loop(){if(!run)return;ctx.save();if(shake>0){ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake--;}
+function loop(){if(isMobile)slow=999999;if(!run)return;ctx.save();if(shake>0){ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake--;}
 ctx.clearRect(0,0,cv.width,cv.height);const f=slow?0.3:1;
 stars.forEach(st=>{st.y+=st.s*f;if(st.y>cv.height){st.y=0;st.x=Math.random()*cv.width;}ctx.fillStyle=`rgba(186,230,253,${0.4+st.a*0.6})`;ctx.beginPath();ctx.arc(st.x,st.y,st.r,0,Math.PI*2);ctx.fill();});
 if((keys["ArrowLeft"]||keys["KeyA"])&&ship.x>12)ship.x-=ship.spd;
