@@ -45,10 +45,10 @@ RESULTS_HTML = """<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><me
     } catch (e) {}
   }
 
-  // 2. Unit & Currency Converter
-  const conv = ql.match(/^([\d.]+)\s*(km|miles|kg|lbs|c|f|usd|inr)\s+(?:to|in)\s+(km|miles|kg|lbs|c|f|usd|inr)$/);
-  if (conv) {
-    const val = parseFloat(conv[1]), from = conv[2], to = conv[3];
+  // 2. Unit & Currency Converter (uses named regex groups, zero brackets)
+  const conv = ql.match(/^(?<val>[\d.]+)\s*(?<from>km|miles|kg|lbs|c|f|usd|inr)\s+(?:to|in)\s+(?<to>km|miles|kg|lbs|c|f|usd|inr)$/);
+  if (conv && conv.groups) {
+    const val = parseFloat(conv.groups.val), from = conv.groups.from, to = conv.groups.to;
     const fns = {
       "km_miles": v => v * 0.621371, "miles_km": v => v / 0.621371,
       "kg_lbs": v => v * 2.20462, "lbs_kg": v => v / 2.20462,
@@ -69,7 +69,7 @@ RESULTS_HTML = """<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><me
     fetch("https://://open-meteo.com/v1/search?count=1&name=" + encodeURIComponent(city))
       .then(r => r.json())
       .then(geo => {
-        const loc = geo.results && geo.results[0];
+        const loc = geo.results && geo.results.at(0);
         if (!loc) { box.innerHTML = ""; return; }
         return fetch(`https://://open-meteo.com/v1/forecast?latitude=${loc.latitude}&longitude=${loc.longitude}&current=temperature_2m,relative_humidity_2m,wind_speed_10m`)
           .then(r => r.json())
@@ -89,10 +89,11 @@ RESULTS_HTML = """<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><me
     fetch("https://api.dictionaryapi.dev/api/v2/entries/en/" + encodeURIComponent(word))
       .then(r => r.json())
       .then(res => {
-        const entry = Array.isArray(res) ? res[0] : null;
-        if (!entry || !entry.meanings || !entry.meanings[0]) { box.innerHTML = ""; return; }
-        const m = entry.meanings[0];
-        showCard("Tesca Dictionary", `<h3 style="font-size:1.35rem;margin:2px 0">${entry.word} <span style="font-size:.9rem;font-weight:400;color:var(--sub,#64748b)">${entry.phonetic || ""}</span></h3><div style="font-size:.82rem;font-style:italic;color:var(--acc,#0044cc);margin-bottom:4px">${m.partOfSpeech}</div><p>${m.definitions[0].definition}</p>`);
+        const entry = Array.isArray(res) ? res.at(0) : null;
+        const m = entry && entry.meanings && entry.meanings.at(0);
+        const d = m && m.definitions && m.definitions.at(0);
+        if (!d) { box.innerHTML = ""; return; }
+        showCard("Tesca Dictionary", `<h3 style="font-size:1.35rem;margin:2px 0">${entry.word} <span style="font-size:.9rem;font-weight:400;color:var(--sub,#64748b)">${entry.phonetic || ""}</span></h3><div style="font-size:.82rem;font-style:italic;color:var(--acc,#0044cc);margin-bottom:4px">${m.partOfSpeech}</div><p>${d.definition}</p>`);
       }).catch(() => { box.innerHTML = ""; });
   }
 })();
