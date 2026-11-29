@@ -191,7 +191,32 @@ RESULTS_HTML = r"""<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><m
           .then(d => {
             const pages = Object.values((d && d.query && d.query.pages) || {}).filter(p => p.thumbnail && p.thumbnail.source);
             if (!pages.length) { imgGrid.innerHTML = "<p>No images found for this search.</p>"; return; }
-            imgGrid.innerHTML = pages.map(p => `<a href="/search?q=${encodeURIComponent(p.title)}" style="text-decoration:none;color:inherit;background:var(--card,#fff);border:1px solid var(--bdr,#dadce0);border-radius:12px;overflow:hidden;display:block;transition:transform .15s" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='none'"><img src="${p.thumbnail.source}" alt="${p.title}" loading="lazy" style="width:100%;height:150px;object-fit:cover;display:block;background:#f1f5f9"><div style="padding:8px 10px;font-size:.82rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p.title}</div></a>`).join("");
+            // Create full-screen Lightbox Modal once
+            let lb = document.getElementById("tescaImgLightbox");
+            if (!lb) {
+              lb = document.createElement("div");
+              lb.id = "tescaImgLightbox";
+              lb.style.cssText = "display:none;position:fixed;inset:0;background:rgba(0,0,0,0.88);backdrop-filter:blur(6px);z-index:9999;align-items:center;justify-content:center;padding:20px";
+              lb.innerHTML = `<div style="background:var(--card,#fff);color:var(--txt,#111);border-radius:18px;max-width:760px;width:100%;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,0.65);text-align:center"><div style="background:#000;display:flex;align-items:center;justify-content:center;max-height:70vh"><img id="tescaLbImg" src="" alt="" style="max-width:100%;max-height:70vh;object-fit:contain;display:block"></div><div style="padding:16px 20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between"><div id="tescaLbTitle" style="font-size:1.05rem;font-weight:800;text-align:left"></div><div style="display:flex;gap:10px"><a id="tescaLbLink" href="#" style="background:var(--acc,#1a73e8);color:#fff;text-decoration:none;padding:9px 18px;border-radius:999px;font-size:.88rem;font-weight:700">Search Topic &rarr;</a><button type="button" id="tescaLbClose" style="background:var(--bdr,#e2e8f0);color:inherit;border:none;padding:9px 18px;border-radius:999px;font-size:.88rem;font-weight:700;cursor:pointer">Close</button></div></div></div>`;
+              document.body.appendChild(lb);
+              lb.addEventListener("click", e => { if (e.target === lb) lb.style.display = "none"; });
+              document.getElementById("tescaLbClose").addEventListener("click", () => { lb.style.display = "none"; });
+              document.addEventListener("keydown", e => { if (e.key === "Escape") lb.style.display = "none"; });
+            }
+            imgGrid.innerHTML = pages.map(p => {
+              const hiRes = p.thumbnail.source.replace(/\/\d+px-/, "/900px-");
+              return `<div class="tesca-img-card" data-src="${hiRes}" data-fallback="${p.thumbnail.source}" data-title="${p.title.replace(/"/g, '&quot;')}" style="cursor:pointer;background:var(--card,#fff);border:1px solid var(--bdr,#dadce0);border-radius:12px;overflow:hidden;transition:transform .15s" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='none'"><img src="${p.thumbnail.source}" alt="${p.title.replace(/"/g, '&quot;')}" loading="lazy" style="width:100%;height:150px;object-fit:cover;display:block;background:#f1f5f9"><div style="padding:8px 10px;font-size:.82rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p.title}</div></div>`;
+            }).join("");
+            imgGrid.querySelectorAll(".tesca-img-card").forEach(card => {
+              card.addEventListener("click", () => {
+                const imgEl = document.getElementById("tescaLbImg");
+                imgEl.onerror = () => { imgEl.onerror = null; imgEl.src = card.dataset.fallback; };
+                imgEl.src = card.dataset.src;
+                document.getElementById("tescaLbTitle").textContent = card.dataset.title;
+                document.getElementById("tescaLbLink").href = "/search?q=" + encodeURIComponent(card.dataset.title);
+                lb.style.display = "flex";
+              });
+            });
           }).catch(() => { imgGrid.innerHTML = "<p>Could not load images.</p>"; });
       }
 
