@@ -33,7 +33,7 @@ RESULTS_HTML = """<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><me
   const ql = q.toLowerCase();
 
   // 1. Math Calculator (+, -, *, x, ?, /, ?, ^, %, parentheses)
-  const expr = ql.replace(/[?x]/g, "*").replace(/?/g, "/").replace(/\^/g, "**");
+  const expr = ql.replace(/[\u00d7x]/g, "*").replace(/\u00f7/g, "/").replace(/\^/g, "**");
   if (/^[0-9+\-*/().\s%]+$/.test(expr) && /[+\-*/%]/.test(expr)) {
     try {
       const ans = Function('"use strict"; return (' + expr + ')')();
