@@ -1,6 +1,6 @@
-﻿from pag import JS, STYLE
+from pag import JS, STYLE
 
-RESULTS_HTML = """<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+RESULTS_HTML = r"""<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>{{q}} - Tesca Wiki</title><style>__STYLE__</style></head><body>
 <a href="/"><img src="/dod.png" alt="Tesca Logo" class="corner-logo"></a>
 <header class="navbar"><a href="/" class="brand">Tesca</a><nav class="nav-links"><a href="/">Main Page</a>
