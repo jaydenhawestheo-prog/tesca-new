@@ -138,7 +138,7 @@ RESULTS_HTML = r"""<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><m
   const kpBox = document.createElement("div");
   kpBox.id = "tescaKnowledgePanel";
   kpBox.style.cssText = "background:var(--card,#fff);border:1px solid var(--bdr,#dadce0);border-radius:16px;padding:18px;margin-bottom:20px;box-shadow:0 1px 6px rgba(32,33,36,.12)";
-  fetch("https://wikipedia.org" + encodeURIComponent(q))
+  fetch("https://" + "en.wikipedia.org" + "/api/rest_v1/page/summary/" + encodeURIComponent(q))
     .then(r => r.ok ? r.json() : null)
     .then(data => {
       if (!data || data.type === "disambiguation" || !data.extract) return;
@@ -153,7 +153,7 @@ RESULTS_HTML = r"""<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><m
   const paaBox = document.createElement("div");
   paaBox.id = "tescaPAA";
   paaBox.style.cssText = "background:var(--card,#fff);border:1px solid var(--bdr,#dadce0);border-radius:16px;padding:16px 20px;margin:22px 0";
-  fetch("https://wikipedia.org" + encodeURIComponent(q))
+  fetch("https://" + "en.wikipedia.org" + "/api/rest_v1/page/summary/" + encodeURIComponent(q))
     .then(r => r.json())
     .then(d => {
       const hits = (d && d.query && d.query.search) || [];
@@ -184,19 +184,21 @@ RESULTS_HTML = r"""<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><m
       if (mode === "images" && !imgGrid.dataset.loaded) {
         imgGrid.dataset.loaded = "1";
         imgGrid.innerHTML = "<p>Loading images...</p>";
-        fetch("https://wikipedia.org" + encodeURIComponent(q) + "&gsrlimit=12&prop=pageimages&pithumbsize=400&format=json&origin=*")
+        const apiBase = "https://" + "en.wikipedia.org" + "/w/api.php";
+        const imgUrl = apiBase + "?action=query&generator=search&gsrsearch=" + encodeURIComponent(q) + "&gsrlimit=16&prop=pageimages&piprop=thumbnail&pithumbsize=400&pilimit=max&format=json&origin=*";
+        fetch(imgUrl)
           .then(r => r.json())
           .then(d => {
-            const pages = Object.values((d && d.query && d.query.pages) || {}).filter(p => p.thumbnail);
-            if (!pages.length) { imgGrid.innerHTML = "<p>No images found.</p>"; return; }
-            imgGrid.innerHTML = pages.map(p => `<a href="/search?q=${encodeURIComponent(p.title)}" style="text-decoration:none;color:inherit;background:var(--card,#fff);border:1px solid var(--bdr,#dadce0);border-radius:12px;overflow:hidden;display:block"><img src="${p.thumbnail.source}" alt="${p.title}" style="width:100%;height:140px;object-fit:cover;display:block"><div style="padding:8px 10px;font-size:.82rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p.title}</div></a>`).join("");
+            const pages = Object.values((d && d.query && d.query.pages) || {}).filter(p => p.thumbnail && p.thumbnail.source);
+            if (!pages.length) { imgGrid.innerHTML = "<p>No images found for this search.</p>"; return; }
+            imgGrid.innerHTML = pages.map(p => `<a href="/search?q=${encodeURIComponent(p.title)}" style="text-decoration:none;color:inherit;background:var(--card,#fff);border:1px solid var(--bdr,#dadce0);border-radius:12px;overflow:hidden;display:block;transition:transform .15s" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='none'"><img src="${p.thumbnail.source}" alt="${p.title}" loading="lazy" style="width:100%;height:150px;object-fit:cover;display:block;background:#f1f5f9"><div style="padding:8px 10px;font-size:.82rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p.title}</div></a>`).join("");
           }).catch(() => { imgGrid.innerHTML = "<p>Could not load images.</p>"; });
       }
 
       if (mode === "news" && !newsBox.dataset.loaded) {
         newsBox.dataset.loaded = "1";
         newsBox.innerHTML = "<p>Loading latest articles...</p>";
-        fetch("https://wikipedia.org" + encodeURIComponent(q + " 2026"))
+        fetch("https://" + "en.wikipedia.org" + "/w/api.php?action=query&list=search&srlimit=6&format=json&origin=*&srsearch=" + encodeURIComponent(q + " 2026"))
           .then(r => r.json())
           .then(d => {
             const hits = (d && d.query && d.query.search) || [];
