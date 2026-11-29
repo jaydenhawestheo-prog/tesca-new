@@ -9,8 +9,9 @@ RESULTS_HTML = """<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><me
 <input id="qInput" name="q" value="{{q}}" class="search-box" placeholder="Search Tesca..." autocomplete="off" required>
 <button type="button" class="mic-btn" onclick="startVoice()">&#127908;</button><div id="sugBox" class="suggestions"></div></div>
 <button type="submit" class="btn">Search</button></form><h1>Results for "{{q}}"</h1>
-<div id="zeroClickOut"></div><div id="zeroClickOut"></div><div id="resOut"><p>Searching Tesca...</p></div></main></div>__JS__
+<div id="zeroClickOut"></div><div id="zeroClickOut"></div><div id="zeroClickOut"></div><div id="resOut"><p>Searching Tesca...</p></div></main></div>__JS__
 <script>loadResults({{q|tojson}}, {{lucky|tojson}});</script></body></html>""".replace("__STYLE__", STYLE).replace("__JS__", JS)
+
 
 
 
