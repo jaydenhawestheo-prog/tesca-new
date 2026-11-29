@@ -117,9 +117,9 @@ RESULTS_HTML = r"""<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><m
   tabBar.id = "tescaTabs";
   tabBar.style.cssText = "display:flex;gap:22px;border-bottom:1px solid var(--bdr,#e2e8f0);margin:14px 0 22px;padding-bottom:10px;font-size:.92rem;font-weight:700;overflow-x:auto";
   const tabs = [
-    { id: "all", label: "&#128269; All" },
-    { id: "images", label: "&#128444;&#65039; Images" },
-    { id: "news", label: "&#128240; News" }
+    { id: "all", label: "All" },
+    { id: "images", label: "Images" },
+    { id: "news", label: "News" }
   ];
   tabBar.innerHTML = tabs.map((t, i) => `<button type="button" data-tab="${t.id}" style="background:none;border:none;cursor:pointer;padding:4px 2px;font:inherit;color:${i===0?'var(--acc,#1a73e8)':'var(--sub,#5f6368)'};border-bottom:3px solid ${i===0?'var(--acc,#1a73e8)':'transparent'};transition:all .15s">${t.label}</button>`).join("");
   mainEl.insertBefore(tabBar, box);
