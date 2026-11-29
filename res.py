@@ -110,6 +110,102 @@ RESULTS_HTML = r"""<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><m
           ld.results.map(item => `<div style="margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--bdr,#e2e8f0)"><a href="${item.url}" target="_blank" rel="noopener" style="color:var(--acc,#0044cc);font-weight:700;text-decoration:none;word-break:break-all">${item.url}</a><p style="font-size:.88rem;color:var(--sub,#64748b);margin-top:4px;line-height:1.45">${item.snippet}...</p></div>`).join("") + `</div>`;
       }
     }).catch(() => {});
+
+  // 6. Google-Style Search Vertical Tabs (All | Images | News) + Knowledge Panel + People Also Ask
+  const mainEl = target.parentNode;
+  const tabBar = document.createElement("div");
+  tabBar.id = "tescaTabs";
+  tabBar.style.cssText = "display:flex;gap:22px;border-bottom:1px solid var(--bdr,#e2e8f0);margin:14px 0 22px;padding-bottom:10px;font-size:.92rem;font-weight:700;overflow-x:auto";
+  const tabs = [
+    { id: "all", label: "&#128269; All" },
+    { id: "images", label: "&#128444;&#65039; Images" },
+    { id: "news", label: "&#128240; News" }
+  ];
+  tabBar.innerHTML = tabs.map((t, i) => `<button type="button" data-tab="${t.id}" style="background:none;border:none;cursor:pointer;padding:4px 2px;font:inherit;color:${i===0?'var(--acc,#1a73e8)':'var(--sub,#5f6368)'};border-bottom:3px solid ${i===0?'var(--acc,#1a73e8)':'transparent'};transition:all .15s">${t.label}</button>`).join("");
+  mainEl.insertBefore(tabBar, box);
+
+  const imgGrid = document.createElement("div");
+  imgGrid.id = "tescaImgGrid";
+  imgGrid.style.cssText = "display:none;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px;margin-bottom:24px";
+  mainEl.insertBefore(imgGrid, target);
+
+  const newsBox = document.createElement("div");
+  newsBox.id = "tescaNewsBox";
+  newsBox.style.cssText = "display:none;margin-bottom:24px";
+  mainEl.insertBefore(newsBox, target);
+
+  // Knowledge Panel (Right-side summary card on wide screens)
+  const kpBox = document.createElement("div");
+  kpBox.id = "tescaKnowledgePanel";
+  kpBox.style.cssText = "background:var(--card,#fff);border:1px solid var(--bdr,#dadce0);border-radius:16px;padding:18px;margin-bottom:20px;box-shadow:0 1px 6px rgba(32,33,36,.12)";
+  fetch("https://wikipedia.org" + encodeURIComponent(q))
+    .then(r => r.ok ? r.json() : null)
+    .then(data => {
+      if (!data || data.type === "disambiguation" || !data.extract) return;
+      const imgHtml = (data.thumbnail && data.thumbnail.source)
+        ? `<img src="${data.thumbnail.source}" alt="${data.title}" style="width:100%;max-height:210px;object-fit:cover;border-radius:12px;margin-bottom:12px">`
+        : "";
+      kpBox.innerHTML = `${imgHtml}<div style="font-size:.72rem;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--acc,#1a73e8)">Knowledge Panel</div><h2 style="font-size:1.35rem;margin:4px 0">${data.title}</h2><div style="font-size:.85rem;color:var(--sub,#5f6368);margin-bottom:10px">${data.description || ""}</div><p style="font-size:.92rem;line-height:1.55">${data.extract}</p>`;
+      box.appendChild(kpBox);
+    }).catch(() => {});
+
+  // People Also Ask (Expandable Google-style accordion)
+  const paaBox = document.createElement("div");
+  paaBox.id = "tescaPAA";
+  paaBox.style.cssText = "background:var(--card,#fff);border:1px solid var(--bdr,#dadce0);border-radius:16px;padding:16px 20px;margin:22px 0";
+  fetch("https://wikipedia.org" + encodeURIComponent(q))
+    .then(r => r.json())
+    .then(d => {
+      const hits = (d && d.query && d.query.search) || [];
+      if (hits.length < 2) return;
+      const items = hits.slice(1, 4).map(h => {
+        const cleanSnip = h.snippet.replace(/<[^>]+>/g, "");
+        return `<details style="border-top:1px solid var(--bdr,#e2e8f0);padding:11px 0"><summary style="cursor:pointer;font-weight:700;font-size:.95rem;list-style:none;display:flex;justify-content:space-between;align-items:center"><span>What is ${h.title}?</span><span style="color:var(--sub,#5f6368)">&#9662;</span></summary><p style="margin-top:8px;font-size:.9rem;line-height:1.5;color:var(--sub,#4d5156)">${cleanSnip}... <a href="/search?q=${encodeURIComponent(h.title)}" style="color:var(--acc,#1a73e8);font-weight:600">Search &rarr;</a></p></details>`;
+      }).join("");
+      paaBox.innerHTML = `<div style="font-size:1.05rem;font-weight:800;margin-bottom:6px">People also ask</div>${items}`;
+      target.parentNode.insertBefore(paaBox, document.getElementById("tescaIndexOut") || null);
+    }).catch(() => {});
+
+  // Tab switching logic
+  tabBar.querySelectorAll("button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const mode = btn.getAttribute("data-tab");
+      tabBar.querySelectorAll("button").forEach(b => {
+        const active = b === btn;
+        b.style.color = active ? "var(--acc,#1a73e8)" : "var(--sub,#5f6368)";
+        b.style.borderBottomColor = active ? "var(--acc,#1a73e8)" : "transparent";
+      });
+      target.style.display = mode === "all" ? "block" : "none";
+      box.style.display = mode === "all" ? "block" : "none";
+      paaBox.style.display = mode === "all" ? "block" : "none";
+      imgGrid.style.display = mode === "images" ? "grid" : "none";
+      newsBox.style.display = mode === "news" ? "block" : "none";
+
+      if (mode === "images" && !imgGrid.dataset.loaded) {
+        imgGrid.dataset.loaded = "1";
+        imgGrid.innerHTML = "<p>Loading images...</p>";
+        fetch("https://wikipedia.org" + encodeURIComponent(q) + "&gsrlimit=12&prop=pageimages&pithumbsize=400&format=json&origin=*")
+          .then(r => r.json())
+          .then(d => {
+            const pages = Object.values((d && d.query && d.query.pages) || {}).filter(p => p.thumbnail);
+            if (!pages.length) { imgGrid.innerHTML = "<p>No images found.</p>"; return; }
+            imgGrid.innerHTML = pages.map(p => `<a href="/search?q=${encodeURIComponent(p.title)}" style="text-decoration:none;color:inherit;background:var(--card,#fff);border:1px solid var(--bdr,#dadce0);border-radius:12px;overflow:hidden;display:block"><img src="${p.thumbnail.source}" alt="${p.title}" style="width:100%;height:140px;object-fit:cover;display:block"><div style="padding:8px 10px;font-size:.82rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p.title}</div></a>`).join("");
+          }).catch(() => { imgGrid.innerHTML = "<p>Could not load images.</p>"; });
+      }
+
+      if (mode === "news" && !newsBox.dataset.loaded) {
+        newsBox.dataset.loaded = "1";
+        newsBox.innerHTML = "<p>Loading latest articles...</p>";
+        fetch("https://wikipedia.org" + encodeURIComponent(q + " 2026"))
+          .then(r => r.json())
+          .then(d => {
+            const hits = (d && d.query && d.query.search) || [];
+            if (!hits.length) { newsBox.innerHTML = "<p>No recent news found.</p>"; return; }
+            newsBox.innerHTML = hits.map(h => `<div style="background:var(--card,#fff);border:1px solid var(--bdr,#dadce0);border-radius:14px;padding:16px 20px;margin-bottom:14px"><div style="font-size:.72rem;font-weight:800;color:var(--acc,#1a73e8);text-transform:uppercase">Tesca News</div><a href="/search?q=${encodeURIComponent(h.title)}" style="font-size:1.1rem;font-weight:700;color:var(--acc,#1a73e8);text-decoration:none;display:block;margin:4px 0">${h.title}</a><p style="font-size:.9rem;color:var(--sub,#4d5156)">${h.snippet.replace(/<[^>]+>/g, "")}...</p></div>`).join("");
+          }).catch(() => { newsBox.innerHTML = "<p>Could not load news.</p>"; });
+      }
+    });
+  });
 })();
 </script>
 <!-- TESCA_ZEROCLICK_END -->
