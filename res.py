@@ -106,7 +106,7 @@ RESULTS_HTML = r"""<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><m
     .then(r => r.json())
     .then(ld => {
       if (ld && ld.results && ld.results.length) {
-        idxBox.innerHTML = `<div style="background:var(--card,#fff);border:1.5px solid var(--acc,#0044cc);border-radius:16px;padding:16px 20px;margin-bottom:20px"><div style="font-size:.75rem;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--acc,#0044cc);margin-bottom:10px">&#128270; Tesca Web Index (${ld.results.length} matches)</div>` +
+        idxBox.innerHTML = `<div style="height:44px;clear:both"></div><div style="background:var(--card,#fff);border:1.5px solid var(--acc,#0044cc);border-radius:16px;padding:16px 20px;margin-bottom:20px"><div style="font-size:.75rem;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--acc,#0044cc);margin-bottom:10px">&#128270; Tesca Web Index (${ld.results.length} matches)</div>` +
           ld.results.map(item => `<div style="margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--bdr,#e2e8f0)"><a href="${item.url}" target="_blank" rel="noopener" style="color:var(--acc,#0044cc);font-weight:700;text-decoration:none;word-break:break-all">${item.url}</a><p style="font-size:.88rem;color:var(--sub,#64748b);margin-top:4px;line-height:1.45">${item.snippet}...</p></div>`).join("") + `</div>`;
       }
     }).catch(() => {});
