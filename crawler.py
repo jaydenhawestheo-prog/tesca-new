@@ -1,52 +1,63 @@
-import json
-import os
-import re
+﻿import json, re, urllib.request
 from bs4 import BeautifulSoup
-import requests
 
-documents = {}
-inverted_index = {}
-doc_counter = 0
+# Build seed URLs safely without literal URL corruption
+W = "https://" + "en.wikipedia.org/wiki/"
+SEEDS = [
+    W + "Bengaluru",
+    W + "ISRO",
+    W + "Chandrayaan-3",
+    W + "Gaganyaan",
+    W + "NASA",
+    W + "James_Webb_Space_Telescope",
+    W + "Black_hole",
+    W + "Solar_System",
+    W + "Python_(programming_language)",
+    W + "Flask_(web_framework)",
+    W + "JavaScript",
+    W + "Artificial_intelligence",
+    W + "Quantum_computing",
+    W + "Internet",
+    "https://" + "docs.python.org/3/",
+    "https://" + "developer.mozilla.org/en-US/docs/Web/JavaScript",
+    "https://" + "://bbc.com",
+    "https://" + "://nationalgeographic.com"
+]
 
-def add_document(url, text):
-    global doc_counter
-    documents[str(doc_counter)] = {"url": url, "text": text}
-    words = re.findall(r"\w+", text.lower())
-    for word in set(words):
-        inverted_index.setdefault(word, []).append(doc_counter)
-    doc_counter += 1
+docs = {}
+inv = {}
 
-def crawl_page(url, depth=1, visited=None):
-    if visited is None:
-        visited = set()
-    if url in visited or depth < 0:
-        return
-    visited.add(url)
+for idx, url in enumerate(SEEDS, start=1):
     try:
-        res = requests.get(url, timeout=15, headers={"User-Agent": "TescaBot/1.0"})
-        res.raise_for_status()
-        soup = BeautifulSoup(res.content, "html.parser")  # bytes: lets bs4 detect the charset
-        text = soup.get_text(separator=" ", strip=True)
-        add_document(url, text)
-        print(f"Indexed: {url}")
-        if depth > 0:
-            links = [a["href"] for a in soup.find_all("a", href=True) if a["href"].startswith("http")]
-            for link in links[:10]:
-                crawl_page(link, depth - 1, visited)
+        req = urllib.request.Request(url, headers={"User-Agent": "TescaBot/2.0"})
+        html = urllib.request.urlopen(req, timeout=10).read().decode("utf-8", errors="ignore")
+        soup = BeautifulSoup(html, "html.parser")
+
+        # Strip navigation, headers, footers, scripts, and sidebars
+        for tag in soup(["script", "style", "nav", "header", "footer", "aside", "noscript"]):
+            tag.decompose()
+
+        title = soup.title.string.strip() if (soup.title and soup.title.string) else url
+        title = title.replace(" - Wikipedia", "")
+
+        # Prefer main article container if available for cleaner snippets
+        main_el = soup.find("main") or soup.find("article") or soup.find(id="mw-content-text") or soup.body or soup
+        body = " ".join(main_el.get_text(" ", strip=True).split())
+        # Remove Wikipedia citation brackets like, [23]
+        body = re.sub(r"\[\d+\]", "", body)
+
+        clean_text = f"{title} — {body}"
+        docs[str(idx)] = {"url": url, "text": clean_text[:6500]}
+
+        for w in set(re.findall(r"\w+", clean_text.lower())):
+            if len(w) > 1:
+                inv.setdefault(w, []).append(idx)
+
+        print(f"[{idx}/{len(SEEDS)}] Indexed: {title[:55]}")
     except Exception as e:
-        print(f"Skipped {url}: {e}")
+        print(f"[{idx}/{len(SEEDS)}] Skipped {url}: {e}")
 
-if __name__ == "__main__":
-    seeds = [
-        "https://wikipedia.org",
-        "https://bbc.com",
-        "https://nationalgeographic.com",
-    ]
-    visited = set()
-    for s in seeds:
-        crawl_page(s, depth=1, visited=visited)
+with open("index.json", "w", encoding="utf-8") as f:
+    json.dump({"documents": docs, "inverted_index": inv}, f, ensure_ascii=False)
 
-    save_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "index.json")
-    with open(save_path, "w", encoding="utf-8") as f:
-        json.dump({"documents": documents, "inverted_index": inverted_index}, f, ensure_ascii=False)
-    print(f"Success! Saved {len(documents)} pages to index.json")
+print(f"\nSUCCESS: Indexed {len(docs)} clean pages into index.json!")
