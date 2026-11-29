@@ -9,8 +9,93 @@ RESULTS_HTML = """<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><me
 <input id="qInput" name="q" value="{{q}}" class="search-box" placeholder="Search Tesca..." autocomplete="off" required>
 <button type="button" class="mic-btn" onclick="startVoice()">&#127908;</button><div id="sugBox" class="suggestions"></div></div>
 <button type="submit" class="btn">Search</button></form><h1>Results for "{{q}}"</h1>
-<div id="zeroClickOut"></div><div id="resOut"><p>Searching Tesca...</p></div></main></div>__JS__
-<script>loadResults({{q|tojson}}, {{lucky|tojson}});</script></body></html>""".replace("__STYLE__", STYLE).replace("__JS__", JS)
+<div id="resOut"><p>Searching Tesca...</p></div></main></div>__JS__
+<script>loadResults({{q|tojson}}, {{lucky|tojson}});</script><!-- TESCA_ZEROCLICK_START -->
+<script>
+(function(){
+  const params = new URLSearchParams(window.location.search);
+  const q = (params.get("q") || "").trim();
+  if (!q) return;
+  const target = document.getElementById("resOut");
+  if (!target || !target.parentNode) return;
+
+  const box = document.createElement("div");
+  box.id = "zeroClickOut";
+  target.parentNode.insertBefore(box, target);
+
+  function showCard(label, bodyHtml) {
+    box.innerHTML = `<div style="background:var(--pill,#fff);border:2px solid var(--cyan,#00b4ff);border-radius:16px;padding:18px 22px;margin-bottom:20px;box-shadow:0 4px 20px rgba(0,180,255,.15)"><div style="font-size:.75rem;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--acc,#0044cc);margin-bottom:4px">${label}</div>${bodyHtml}</div>`;
+  }
+
+  const ql = q.toLowerCase();
+
+  // 1. Math Calculator (+, -, *, x, ?, /, ?, ^, %, parentheses)
+  const expr = ql.replace(/[?x]/g, "*").replace(/?/g, "/").replace(/\^/g, "**");
+  if (/^[0-9+\-*/().\s%]+$/.test(expr) && /[+\-*/%]/.test(expr)) {
+    try {
+      const ans = Function('"use strict"; return (' + expr + ')')();
+      if (typeof ans === "number" && isFinite(ans)) {
+        const cleanAns = Number.isInteger(ans) ? ans : parseFloat(ans.toFixed(8));
+        showCard("Tesca Calculator", `<div style="font-size:.95rem;color:var(--sub,#64748b)">${q} =</div><div style="font-size:2rem;font-weight:900">${cleanAns}</div>`);
+        return;
+      }
+    } catch (e) {}
+  }
+
+  // 2. Unit & Currency Converter
+  const conv = ql.match(/^([\d.]+)\s*(km|miles|kg|lbs|c|f|usd|inr)\s+(?:to|in)\s+(km|miles|kg|lbs|c|f|usd|inr)$/);
+  if (conv) {
+    const val = parseFloat(conv[1]), from = conv[2], to = conv[3];
+    const fns = {
+      "km_miles": v => v * 0.621371, "miles_km": v => v / 0.621371,
+      "kg_lbs": v => v * 2.20462, "lbs_kg": v => v / 2.20462,
+      "c_f": v => (v * 9/5) + 32, "f_c": v => (v - 32) * 5/9,
+      "usd_inr": v => v * 84.5, "inr_usd": v => v / 84.5
+    };
+    if (fns[`${from}_${to}`]) {
+      const ans = fns[`${from}_${to}`](val).toFixed(2);
+      showCard("Instant Converter", `<div style="font-size:1.75rem;font-weight:900">${val} ${from.toUpperCase()} = ${ans} ${to.toUpperCase()}</div>`);
+      return;
+    }
+  }
+
+  // 3. Live Weather
+  if (ql === "weather" || ql.startsWith("weather ")) {
+    const city = ql.replace(/^weather\s*/, "").trim() || "Bengaluru";
+    showCard("Live Weather", `<strong>Checking weather for ${city}...</strong>`);
+    fetch("https://open-meteo.com" + encodeURIComponent(city))
+      .then(r => r.json())
+      .then(geo => {
+        const loc = geo.results && geo.results[0];
+        if (!loc) { box.innerHTML = ""; return; }
+        return fetch(`https://open-meteo.com{loc.latitude}&longitude=${loc.longitude}&current=temperature_2m,relative_humidity_2m,wind_speed_10m`)
+          .then(r => r.json())
+          .then(w => {
+            const c = w.current;
+            showCard(`Live Weather &bull; ${loc.name}, ${loc.country || ""}`, `<div style="font-size:2.1rem;font-weight:900">${c.temperature_2m}&deg;C</div><div style="font-size:.88rem;color:var(--sub,#64748b)">Humidity: ${c.relative_humidity_2m}% &bull; Wind: ${c.wind_speed_10m} km/h</div>`);
+          });
+      }).catch(() => { box.innerHTML = ""; });
+    return;
+  }
+
+  // 4. Dictionary
+  if (ql.startsWith("define ")) {
+    const word = ql.replace(/^define\s+/, "").trim();
+    if (!word) return;
+    showCard("Tesca Dictionary", `<strong>Defining "${word}"...</strong>`);
+    fetch("https://dictionaryapi.dev" + encodeURIComponent(word))
+      .then(r => r.json())
+      .then(res => {
+        const entry = Array.isArray(res) ? res[0] : null;
+        if (!entry || !entry.meanings || !entry.meanings[0]) { box.innerHTML = ""; return; }
+        const m = entry.meanings[0];
+        showCard("Tesca Dictionary", `<h3 style="font-size:1.35rem;margin:2px 0">${entry.word} <span style="font-size:.9rem;font-weight:400;color:var(--sub,#64748b)">${entry.phonetic || ""}</span></h3><div style="font-size:.82rem;font-style:italic;color:var(--acc,#0044cc);margin-bottom:4px">${m.partOfSpeech}</div><p>${m.definitions[0].definition}</p>`);
+      }).catch(() => { box.innerHTML = ""; });
+  }
+})();
+</script>
+<!-- TESCA_ZEROCLICK_END -->
+</body></html>""".replace("__STYLE__", STYLE).replace("__JS__", JS)
 
 
 
