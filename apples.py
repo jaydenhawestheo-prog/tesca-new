@@ -95,6 +95,8 @@ MEMES = [
 @app.route("/chat")
 def casual_chat():
     q = request.args.get("q", "").strip().lower()
+    if re.fullmatch(r"[0-9+\-*/().\s^%]+", q):
+        return {}
     for key, (title, desc) in FAMOUS_MEMES.items():
         if key in q:
             return {"type": "meme", "title": title, "text": desc}
@@ -181,6 +183,7 @@ def ping():
 
 if __name__ == '__main__':
     app.run(host="127.0.0.1", port=int(os.environ.get("PORT", 5001)))
+
 
 
 
