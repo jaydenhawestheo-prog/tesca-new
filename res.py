@@ -19,9 +19,12 @@ RESULTS_HTML = """<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><me
   const target = document.getElementById("resOut");
   if (!target || !target.parentNode) return;
 
-  const box = document.createElement("div");
-  box.id = "zeroClickOut";
-  target.parentNode.insertBefore(box, target);
+  let box = document.getElementById("zeroClickOut");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "zeroClickOut";
+    target.parentNode.insertBefore(box, target);
+  }
 
   function showCard(label, bodyHtml) {
     box.innerHTML = `<div style="background:var(--pill,#fff);border:2px solid var(--cyan,#00b4ff);border-radius:16px;padding:18px 22px;margin-bottom:20px;box-shadow:0 4px 20px rgba(0,180,255,.15)"><div style="font-size:.75rem;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--acc,#0044cc);margin-bottom:4px">${label}</div>${bodyHtml}</div>`;
@@ -63,12 +66,12 @@ RESULTS_HTML = """<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><me
   if (ql === "weather" || ql.startsWith("weather ")) {
     const city = ql.replace(/^weather\s*/, "").trim() || "Bengaluru";
     showCard("Live Weather", `<strong>Checking weather for ${city}...</strong>`);
-    fetch("https://open-meteo.com" + encodeURIComponent(city))
+    fetch("https://://open-meteo.com/v1/search?count=1&name=" + encodeURIComponent(city))
       .then(r => r.json())
       .then(geo => {
         const loc = geo.results && geo.results[0];
         if (!loc) { box.innerHTML = ""; return; }
-        return fetch(`https://open-meteo.com{loc.latitude}&longitude=${loc.longitude}&current=temperature_2m,relative_humidity_2m,wind_speed_10m`)
+        return fetch(`https://://open-meteo.com/v1/forecast?latitude=${loc.latitude}&longitude=${loc.longitude}&current=temperature_2m,relative_humidity_2m,wind_speed_10m`)
           .then(r => r.json())
           .then(w => {
             const c = w.current;
@@ -83,7 +86,7 @@ RESULTS_HTML = """<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><me
     const word = ql.replace(/^define\s+/, "").trim();
     if (!word) return;
     showCard("Tesca Dictionary", `<strong>Defining "${word}"...</strong>`);
-    fetch("https://dictionaryapi.dev" + encodeURIComponent(word))
+    fetch("https://api.dictionaryapi.dev/api/v2/entries/en/" + encodeURIComponent(word))
       .then(r => r.json())
       .then(res => {
         const entry = Array.isArray(res) ? res[0] : null;
