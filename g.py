@@ -1,23 +1,5 @@
-﻿GAME_HTML = """<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>Tesca Space</title><style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{background:#050914;color:#e2e8f0;font-family:"Segoe UI",Arial,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;overflow:hidden}
-.bar{position:fixed;top:0;left:0;right:0;padding:12px 24px;display:flex;justify-content:space-between;align-items:center;background:rgba(11,19,43,.95);border-bottom:2px solid #00b4ff;z-index:10}
-.brand{font-size:1.3rem;font-weight:700;color:#00b4ff;text-decoration:none}
-.hud{display:flex;gap:20px;font-size:1rem;font-weight:600}
-.btns{display:flex;gap:10px}
-.hbtn{background:#16203c;color:#7dd3fc;border:1px solid #00b4ff;padding:7px 14px;border-radius:18px;font-size:.88rem;font-weight:600;cursor:pointer}
-.bbtn{background:#0044cc;color:#fff;padding:7px 16px;border-radius:18px;text-decoration:none;font-size:.88rem;font-weight:600}
-canvas{touch-action:none;background:radial-gradient(circle at 50% 40%,#0f1e45 0%,#040711 100%);border:2px solid #00b4ff;border-radius:14px;margin-top:54px;max-width:95vw;box-shadow:0 0 30px rgba(0,180,255,.25)}
-#ov{position:absolute;max-width:460px;width:92%;background:rgba(11,19,43,.97);padding:22px 26px;border-radius:16px;border:2px solid #00b4ff;z-index:20;box-shadow:0 16px 40px rgba(0,0,0,.7)}
-#ov h1{color:#00b4ff;font-size:1.6rem;text-align:center;margin-bottom:2px}
-#sub{text-align:center;color:#bae6fd;font-weight:600;margin-bottom:12px}
-.box{background:#070d1f;border:1px solid #1e3a8a;border-radius:10px;padding:10px 14px;margin-bottom:10px;font-size:.86rem;line-height:1.5}
-.box h3{color:#38bdf8;font-size:.92rem;margin-bottom:4px}
-.box ul{padding-left:18px}
-.tip{font-size:.8rem;color:#94a3b8;text-align:center;margin-bottom:12px}
-.go{display:block;width:100%;background:linear-gradient(90deg,#0044cc,#00b4ff);color:#fff;border:none;padding:12px;border-radius:24px;font-size:1.05rem;font-weight:700;cursor:pointer}
-.mctrls{display:none;gap:14px;margin-top:12px;width:95vw;max-width:460px;justify-content:space-between}.mbtn{flex:1;background:#16203c;color:#7dd3fc;border:2px solid #00b4ff;padding:14px 0;border-radius:18px;font-size:1.25rem;font-weight:700;user-select:none;-webkit-user-select:none;touch-action:none}@media(max-width:820px),(pointer:coarse){.mctrls{display:flex}}@media(orientation:landscape) and (max-height:500px){body{justify-content:flex-start!important;padding-top:46px!important;overflow-y:auto!important}.bar{padding:6px 16px!important}canvas{margin-top:4px!important;max-height:66vh!important;width:auto!important}.mctrls{margin-top:6px!important}.mbtn{padding:8px 0!important;font-size:1rem!important}}</style><!-- TESCA_PWA_HEAD_START -->
+﻿GAME_HTML = """<!DOCTYPE html><html lang="en"><head>
+<!-- TESCA_PWA_HEAD_START -->
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 <link rel="apple-touch-icon" sizes="192x192" href="/icon-192.png">
@@ -48,8 +30,26 @@ window.addEventListener("beforeinstallprompt", e => {
   document.body.appendChild(btn);
 });
 </script>
-<!-- TESCA_PWA_HEAD_END -->
-</head><body>
+<!-- TESCA_PWA_HEAD_END --><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Tesca Space</title><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#050914;color:#e2e8f0;font-family:"Segoe UI",Arial,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;overflow:hidden}
+.bar{position:fixed;top:0;left:0;right:0;padding:12px 24px;display:flex;justify-content:space-between;align-items:center;background:rgba(11,19,43,.95);border-bottom:2px solid #00b4ff;z-index:10}
+.brand{font-size:1.3rem;font-weight:700;color:#00b4ff;text-decoration:none}
+.hud{display:flex;gap:20px;font-size:1rem;font-weight:600}
+.btns{display:flex;gap:10px}
+.hbtn{background:#16203c;color:#7dd3fc;border:1px solid #00b4ff;padding:7px 14px;border-radius:18px;font-size:.88rem;font-weight:600;cursor:pointer}
+.bbtn{background:#0044cc;color:#fff;padding:7px 16px;border-radius:18px;text-decoration:none;font-size:.88rem;font-weight:600}
+canvas{touch-action:none;background:radial-gradient(circle at 50% 40%,#0f1e45 0%,#040711 100%);border:2px solid #00b4ff;border-radius:14px;margin-top:54px;max-width:95vw;box-shadow:0 0 30px rgba(0,180,255,.25)}
+#ov{position:absolute;max-width:460px;width:92%;background:rgba(11,19,43,.97);padding:22px 26px;border-radius:16px;border:2px solid #00b4ff;z-index:20;box-shadow:0 16px 40px rgba(0,0,0,.7)}
+#ov h1{color:#00b4ff;font-size:1.6rem;text-align:center;margin-bottom:2px}
+#sub{text-align:center;color:#bae6fd;font-weight:600;margin-bottom:12px}
+.box{background:#070d1f;border:1px solid #1e3a8a;border-radius:10px;padding:10px 14px;margin-bottom:10px;font-size:.86rem;line-height:1.5}
+.box h3{color:#38bdf8;font-size:.92rem;margin-bottom:4px}
+.box ul{padding-left:18px}
+.tip{font-size:.8rem;color:#94a3b8;text-align:center;margin-bottom:12px}
+.go{display:block;width:100%;background:linear-gradient(90deg,#0044cc,#00b4ff);color:#fff;border:none;padding:12px;border-radius:24px;font-size:1.05rem;font-weight:700;cursor:pointer}
+.mctrls{display:none;gap:14px;margin-top:12px;width:95vw;max-width:460px;justify-content:space-between}.mbtn{flex:1;background:#16203c;color:#7dd3fc;border:2px solid #00b4ff;padding:14px 0;border-radius:18px;font-size:1.25rem;font-weight:700;user-select:none;-webkit-user-select:none;touch-action:none}@media(max-width:820px),(pointer:coarse){.mctrls{display:flex}}@media(orientation:landscape) and (max-height:500px){body{justify-content:flex-start!important;padding-top:46px!important;overflow-y:auto!important}.bar{padding:6px 16px!important}canvas{margin-top:4px!important;max-height:66vh!important;width:auto!important}.mctrls{margin-top:6px!important}.mbtn{padding:8px 0!important;font-size:1rem!important}}</style></head><body>
 <div class="bar"><a href="/" class="brand">Tesca Space</a><div class="hud"><span>Score: <strong id="sc">0</strong></span><span>Best: <strong id="hi">0</strong></span><span>Lives: <strong id="lv">3</strong></span><span id="bdg" style="color:#38bdf8"></span></div>
 <div class="btns"><button type="button" class="hbtn" onclick="showHelp()">How to Play</button><a href="/" class="bbtn">Back to Wiki</a></div></div>
 <canvas id="cv" width="760" height="500" tabindex="0"></canvas><div class="mctrls"><button type="button" class="mbtn" id="mLeft">&#9664; Left</button><button type="button" class="mbtn" id="mFire" style="background:linear-gradient(135deg,#0044cc,#00b4ff);color:#fff">FIRE</button><button type="button" class="mbtn" id="mRight">Right &#9654;</button></div>

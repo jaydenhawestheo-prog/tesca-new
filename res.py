@@ -1,7 +1,7 @@
 from pag import JS, STYLE
 
-RESULTS_HTML = r"""<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>{{q}} - Tesca Wiki</title><style>__STYLE__</style><!-- TESCA_PWA_HEAD_START -->
+RESULTS_HTML = r"""<!DOCTYPE html><html lang="en"><head>
+<!-- TESCA_PWA_HEAD_START -->
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 <link rel="apple-touch-icon" sizes="192x192" href="/icon-192.png">
@@ -32,8 +32,8 @@ window.addEventListener("beforeinstallprompt", e => {
   document.body.appendChild(btn);
 });
 </script>
-<!-- TESCA_PWA_HEAD_END -->
-</head><body>
+<!-- TESCA_PWA_HEAD_END --><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>{{q}} - Tesca Wiki</title><style>__STYLE__</style></head><body>
 <a href="/"><img src="/dod.png" alt="Tesca Logo" class="corner-logo"></a>
 <header class="navbar"><a href="/" class="brand">Tesca</a><nav class="nav-links"><a href="/">Main Page</a>
 <a href="/game" class="game-btn">Play Tesca Space</a><button type="button" class="theme-btn" onclick="toggleTheme()">Dark Mode</button></nav></header>

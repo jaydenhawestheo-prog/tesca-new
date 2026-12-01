@@ -35,7 +35,6 @@ import struct, zlib
 from flask import Response
 
 def _make_tesca_png(size):
-    # Generates a crisp dark-slate (#0f172a) rounded-feel icon with a glowing teal (#14b8a6) "T"
     raw = bytearray()
     bg = (15, 23, 42, 255)
     ring = (20, 184, 166, 90)
@@ -48,7 +47,6 @@ def _make_tesca_png(size):
         ny = y / size
         for x in range(size):
             nx = x / size
-            # Draw bold "T" in center
             in_top_bar = (0.28 <= nx <= 0.72) and (0.30 <= ny <= 0.40)
             in_stem = (0.44 <= nx <= 0.56) and (0.40 <= ny <= 0.73)
             if in_top_bar or in_stem:
@@ -86,23 +84,13 @@ def pwa_manifest():
         "theme_color": "#14b8a6",
         "icons": [
             {"src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
-            {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"},
-            {"src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}
+            {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
         ]
     }
 
-@app.route("/icon.svg")
-def pwa_icon():
-    svg = """<svg xmlns="http://w3.org" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#0f172a"/>
-  <circle cx="256" cy="256" r="196" fill="none" stroke="#14b8a6" stroke-width="18" opacity="0.35"/>
-  <path d="M148 164 H364 V214 H284 V372 H228 V214 H148 Z" fill="#14b8a6"/>
-</svg>"""
-    return Response(svg, mimetype="image/svg+xml")
-
 @app.route("/sw.js")
 def pwa_sw():
-    sw_js = """const CACHE = "tesca-pwa-v2";
+    sw_js = """const CACHE = "tesca-pwa-v3";
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(["/", "/manifest.json", "/icon-192.png", "/icon-512.png"])));
   self.skipWaiting();
