@@ -1,7 +1,39 @@
 from pag import JS, STYLE
 
 RESULTS_HTML = r"""<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>{{q}} - Tesca Wiki</title><style>__STYLE__</style></head><body>
+<title>{{q}} - Tesca Wiki</title><style>__STYLE__</style><!-- TESCA_PWA_HEAD_START -->
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" sizes="192x192" href="/icon-192.png">
+<meta name="theme-color" content="#14b8a6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tesca">
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+}
+let _tescaDeferredPrompt = null;
+window.addEventListener("beforeinstallprompt", e => {
+  e.preventDefault();
+  _tescaDeferredPrompt = e;
+  if (document.getElementById("tescaInstallBtn")) return;
+  const btn = document.createElement("button");
+  btn.id = "tescaInstallBtn";
+  btn.textContent = "Install Tesca App";
+  btn.style.cssText = "position:fixed;right:18px;bottom:18px;z-index:9997;background:#0f172a;color:#14b8a6;border:1.5px solid #14b8a6;border-radius:999px;padding:10px 18px;font-weight:800;font-size:.86rem;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.3)";
+  btn.onclick = async () => {
+    if (!_tescaDeferredPrompt) return;
+    _tescaDeferredPrompt.prompt();
+    await _tescaDeferredPrompt.userChoice;
+    _tescaDeferredPrompt = null;
+    btn.remove();
+  };
+  document.body.appendChild(btn);
+});
+</script>
+<!-- TESCA_PWA_HEAD_END -->
+</head><body>
 <a href="/"><img src="/dod.png" alt="Tesca Logo" class="corner-logo"></a>
 <header class="navbar"><a href="/" class="brand">Tesca</a><nav class="nav-links"><a href="/">Main Page</a>
 <a href="/game" class="game-btn">Play Tesca Space</a><button type="button" class="theme-btn" onclick="toggleTheme()">Dark Mode</button></nav></header>

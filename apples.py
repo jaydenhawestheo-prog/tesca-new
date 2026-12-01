@@ -30,6 +30,91 @@ def logo():
     return send_from_directory(BASE_DIR, "dod.png")
 
 
+# === TESCA_PWA_START ===
+import struct, zlib
+from flask import Response
+
+def _make_tesca_png(size):
+    # Generates a crisp dark-slate (#0f172a) rounded-feel icon with a glowing teal (#14b8a6) "T"
+    raw = bytearray()
+    bg = (15, 23, 42, 255)
+    ring = (20, 184, 166, 90)
+    teal = (20, 184, 166, 255)
+    cx = cy = size / 2.0
+    r_outer = size * 0.42
+    r_inner = size * 0.37
+    for y in range(size):
+        raw.append(0)
+        ny = y / size
+        for x in range(size):
+            nx = x / size
+            # Draw bold "T" in center
+            in_top_bar = (0.28 <= nx <= 0.72) and (0.30 <= ny <= 0.40)
+            in_stem = (0.44 <= nx <= 0.56) and (0.40 <= ny <= 0.73)
+            if in_top_bar or in_stem:
+                raw.extend(teal)
+            else:
+                d = ((x - cx) ** 2 + (y - cy) ** 2) ** 0.5
+                if r_inner <= d <= r_outer:
+                    raw.extend(ring)
+                else:
+                    raw.extend(bg)
+    def chunk(tag, data):
+        return struct.pack("!I", len(data)) + tag + data + struct.pack("!I", zlib.crc32(tag + data) & 0xffffffff)
+    ihdr = struct.pack("!IIBBBBB", size, size, 8, 6, 0, 0, 0)
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(bytes(raw), 6)) + chunk(b"IEND", b"")
+
+@app.route("/icon-192.png")
+def pwa_icon_192():
+    return Response(_make_tesca_png(192), mimetype="image/png")
+
+@app.route("/icon-512.png")
+def pwa_icon_512():
+    return Response(_make_tesca_png(512), mimetype="image/png")
+
+@app.route("/manifest.json")
+def pwa_manifest():
+    return {
+        "id": "/",
+        "name": "Tesca Search",
+        "short_name": "Tesca",
+        "description": "Fast, ad-free hybrid search engine & Tesca Space arcade.",
+        "start_url": "/",
+        "scope": "/",
+        "display": "standalone",
+        "background_color": "#0f172a",
+        "theme_color": "#14b8a6",
+        "icons": [
+            {"src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+            {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"},
+            {"src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}
+        ]
+    }
+
+@app.route("/icon.svg")
+def pwa_icon():
+    svg = """<svg xmlns="http://w3.org" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#0f172a"/>
+  <circle cx="256" cy="256" r="196" fill="none" stroke="#14b8a6" stroke-width="18" opacity="0.35"/>
+  <path d="M148 164 H364 V214 H284 V372 H228 V214 H148 Z" fill="#14b8a6"/>
+</svg>"""
+    return Response(svg, mimetype="image/svg+xml")
+
+@app.route("/sw.js")
+def pwa_sw():
+    sw_js = """const CACHE = "tesca-pwa-v2";
+self.addEventListener("install", e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(["/", "/manifest.json", "/icon-192.png", "/icon-512.png"])));
+  self.skipWaiting();
+});
+self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
+self.addEventListener("fetch", e => {
+  if (e.request.method !== "GET") return;
+  e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+});"""
+    return Response(sw_js, mimetype="application/javascript")
+# === TESCA_PWA_END ===
+
 @app.route("/")
 def home():
     return render_template_string(HOME_HTML)
