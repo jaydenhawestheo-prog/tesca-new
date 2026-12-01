@@ -286,8 +286,51 @@ def api_local_search():
 def ping():
     return 'OK', 200
 
+from datetime import datetime, timezone, timedelta
+
+SCORES_FILE = os.path.join(BASE_DIR, "scores.json")
+IST = timezone(timedelta(hours=5, minutes=30))
+
+def _load_scores():
+    try:
+        if os.path.exists(SCORES_FILE):
+            with open(SCORES_FILE, "r", encoding="utf-8") as f:
+                return json.load(f)
+    except Exception:
+        pass
+    return []
+
+def _save_scores(scores):
+    try:
+        with open(SCORES_FILE, "w", encoding="utf-8") as f:
+            json.dump(scores, f, ensure_ascii=False, indent=2)
+    except Exception as e:
+        app.logger.warning("Could not save scores: %s", e)
+
+@app.route("/api/scores", methods=["GET", "POST"])
+def api_scores():
+    scores = _load_scores()
+    today_str = datetime.now(IST).strftime("%Y-%m-%d")
+    if request.method == "POST":
+        data = request.get_json(silent=True) or {}
+        raw_name = re.sub(r"[^A-Za-z0-9 _-]", "", str(data.get("name", "PILOT"))).strip()[:12]
+        name = raw_name if raw_name else "PILOT"
+        try:
+            pts = int(data.get("score", 0))
+        except (ValueError, TypeError):
+            pts = 0
+        if 0 < pts <= 1000000:
+            scores.append({"name": name.upper(), "score": pts, "date": today_str})
+            scores.sort(key=lambda x: x["score"], reverse=True)
+            scores = scores[:100]
+            _save_scores(scores)
+    all_time = sorted(scores, key=lambda x: x["score"], reverse=True)[:10]
+    daily = sorted([s for s in scores if s.get("date") == today_str], key=lambda x: x["score"], reverse=True)[:10]
+    return {"daily": daily, "all_time": all_time}
+
 if __name__ == '__main__':
     app.run(host="127.0.0.1", port=int(os.environ.get("PORT", 5001)))
+
 
 
 
