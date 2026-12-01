@@ -31,36 +31,28 @@ def logo():
 
 
 # === TESCA_PWA_START ===
-import struct, zlib
+import io
 from flask import Response
+try:
+    from PIL import Image
+except ImportError:
+    Image = None
 
 def _make_tesca_png(size):
-    raw = bytearray()
-    bg = (15, 23, 42, 255)
-    ring = (20, 184, 166, 90)
-    teal = (20, 184, 166, 255)
-    cx = cy = size / 2.0
-    r_outer = size * 0.42
-    r_inner = size * 0.37
-    for y in range(size):
-        raw.append(0)
-        ny = y / size
-        for x in range(size):
-            nx = x / size
-            in_top_bar = (0.28 <= nx <= 0.72) and (0.30 <= ny <= 0.40)
-            in_stem = (0.44 <= nx <= 0.56) and (0.40 <= ny <= 0.73)
-            if in_top_bar or in_stem:
-                raw.extend(teal)
-            else:
-                d = ((x - cx) ** 2 + (y - cy) ** 2) ** 0.5
-                if r_inner <= d <= r_outer:
-                    raw.extend(ring)
-                else:
-                    raw.extend(bg)
-    def chunk(tag, data):
-        return struct.pack("!I", len(data)) + tag + data + struct.pack("!I", zlib.crc32(tag + data) & 0xffffffff)
-    ihdr = struct.pack("!IIBBBBB", size, size, 8, 6, 0, 0, 0)
-    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(bytes(raw), 6)) + chunk(b"IEND", b"")
+    logo_path = os.path.join(BASE_DIR, "dod.png")
+    if Image and os.path.exists(logo_path):
+        img = Image.open(logo_path).convert("RGBA")
+        # Add subtle padding (12%) so maskable Android/iOS home screen icons don't clip edges
+        canvas = Image.new("RGBA", (size, size), (255, 255, 255, 255))
+        inner = int(size * 0.76)
+        img = img.resize((inner, inner), Image.Resampling.LANCZOS)
+        offset = (size - inner) // 2
+        canvas.paste(img, (offset, offset), img)
+        buf = io.BytesIO()
+        canvas.save(buf, format="PNG")
+        return buf.getvalue()
+    with open(logo_path, "rb") as f:
+        return f.read()
 
 @app.route("/icon-192.png")
 def pwa_icon_192():
@@ -90,7 +82,7 @@ def pwa_manifest():
 
 @app.route("/sw.js")
 def pwa_sw():
-    sw_js = """const CACHE = "tesca-pwa-v3";
+    sw_js = """const CACHE = "tesca-pwa-v4";
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(["/", "/manifest.json", "/icon-192.png", "/icon-512.png"])));
   self.skipWaiting();
@@ -296,6 +288,7 @@ def ping():
 
 if __name__ == '__main__':
     app.run(host="127.0.0.1", port=int(os.environ.get("PORT", 5001)))
+
 
 
 
