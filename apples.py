@@ -128,8 +128,8 @@ window.addEventListener("beforeinstallprompt", e => {
   document.body.appendChild(btn);
 });
 </script>"""
-            html = html.replace("</html>", pwa_snippet + """
-""" + "\n</html>", 1) if "</html>" in html else (html + pwa_snippet)
+            html = html.replace("</head>", pwa_snippet + """
+""" + "\n</html>", 1) if "</head>" in html else (html + pwa_snippet)
             response.set_data(html)
     return response
 
@@ -330,6 +330,7 @@ def api_scores():
 
 if __name__ == '__main__':
     app.run(host="127.0.0.1", port=int(os.environ.get("PORT", 5001)))
+
 
 
 
