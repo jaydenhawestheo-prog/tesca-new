@@ -690,6 +690,7 @@ function openTescaKnowMore() {
     pointer-events: auto;
   }
   .tesca-sug-row {
+    color: #14b8a6 !important;
     padding: 11px 18px;
     cursor: pointer;
     font-size: .96rem;
@@ -720,7 +721,7 @@ function openTescaKnowMore() {
 
   const box = document.createElement("div");
   box.id = "tescaSuggestBox";
-  box.style.cssText = "position:absolute;left:0;right:0;top:calc(100% + 6px);background:var(--pill,#fff);color:var(--txt,#111);border:1.5px solid var(--bdr,#dadce0);border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,0.2);z-index:9998;overflow:hidden;text-align:left;backdrop-filter:blur(14px)";
+  box.style.cssText = "position:absolute;left:0;right:0;top:calc(100% + 6px);background:var(--pill,#fff);color:#14b8a6 !important;border:1.5px solid #14b8a6;color:#14b8a6;border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,0.2);z-index:9998;overflow:hidden;text-align:left;backdrop-filter:blur(14px)";
   form.appendChild(box);
 
   const TRENDING = [

@@ -197,7 +197,7 @@ RESULTS_HTML = r"""<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><m
               lb = document.createElement("div");
               lb.id = "tescaImgLightbox";
               lb.style.cssText = "display:none;position:fixed;inset:0;background:rgba(0,0,0,0.88);backdrop-filter:blur(6px);z-index:9999;align-items:center;justify-content:center;padding:20px";
-              lb.innerHTML = `<div style="background:var(--card,#fff);color:var(--txt,#111);border-radius:18px;max-width:760px;width:100%;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,0.65);text-align:center"><div style="background:#000;display:flex;align-items:center;justify-content:center;max-height:70vh"><img id="tescaLbImg" src="" alt="" style="max-width:100%;max-height:70vh;object-fit:contain;display:block"></div><div style="padding:16px 20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between"><div id="tescaLbTitle" style="font-size:1.05rem;font-weight:800;text-align:left;color:#14b8a6"></div><div style="display:flex;gap:10px"><a id="tescaLbLink" href="#" style="background:#0f172a;border:1.5px solid #14b8a6;color:#14b8a6;text-decoration:none;padding:9px 18px;border-radius:999px;font-size:.88rem;font-weight:700">Search Topic &rarr;</a><button type="button" id="tescaLbClose" style="background:var(--bdr,#e2e8f0);color:#14b8a6;border:none;padding:9px 18px;border-radius:999px;font-size:.88rem;font-weight:700;cursor:pointer">Close</button></div></div></div>`;
+              lb.innerHTML = `<div style="background:var(--card,#fff);color:#14b8a6 !important;border-radius:18px;max-width:760px;width:100%;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,0.65);text-align:center"><div style="background:#000;display:flex;align-items:center;justify-content:center;max-height:70vh"><img id="tescaLbImg" src="" alt="" style="max-width:100%;max-height:70vh;object-fit:contain;display:block"></div><div style="padding:16px 20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between"><div id="tescaLbTitle" style="font-size:1.05rem;font-weight:800;text-align:left;color:#14b8a6"></div><div style="display:flex;gap:10px"><a id="tescaLbLink" href="#" style="background:#0f172a;border:1.5px solid #14b8a6;color:#14b8a6;text-decoration:none;padding:9px 18px;border-radius:999px;font-size:.88rem;font-weight:700">Search Topic &rarr;</a><button type="button" id="tescaLbClose" style="background:var(--bdr,#e2e8f0);color:#14b8a6;border:none;padding:9px 18px;border-radius:999px;font-size:.88rem;font-weight:700;cursor:pointer">Close</button></div></div></div>`;
               document.body.appendChild(lb);
               lb.addEventListener("click", e => { if (e.target === lb) lb.style.display = "none"; });
               document.getElementById("tescaLbClose").addEventListener("click", () => { lb.style.display = "none"; });
@@ -251,6 +251,7 @@ RESULTS_HTML = r"""<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><m
     pointer-events: auto;
   }
   .tesca-sug-row {
+    color: #14b8a6 !important;
     padding: 11px 18px;
     cursor: pointer;
     font-size: .96rem;
@@ -281,7 +282,7 @@ RESULTS_HTML = r"""<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><m
 
   const box = document.createElement("div");
   box.id = "tescaSuggestBox";
-  box.style.cssText = "position:absolute;left:0;right:0;top:calc(100% + 6px);background:var(--pill,#fff);color:var(--txt,#111);border:1.5px solid var(--bdr,#dadce0);border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,0.2);z-index:9998;overflow:hidden;text-align:left;backdrop-filter:blur(14px)";
+  box.style.cssText = "position:absolute;left:0;right:0;top:calc(100% + 6px);background:var(--pill,#fff);color:#14b8a6 !important;border:1.5px solid #14b8a6;color:#14b8a6;border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,0.2);z-index:9998;overflow:hidden;text-align:left;backdrop-filter:blur(14px)";
   form.appendChild(box);
 
   const TRENDING = [
