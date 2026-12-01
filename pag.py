@@ -304,8 +304,16 @@ __JS__<div class="bg-rings" style="position:fixed;inset:0;pointer-events:none;ov
 @keyframes twBlink{50%{opacity:0}}
 </style>
 
+<script>
+if (localStorage.getItem("tesca_seen_welcome") === "1") {
+  document.documentElement.classList.add("tesca-returning");
+} else {
+  localStorage.setItem("tesca_seen_welcome", "1");
+}
+</script>
 <style>
-#tescaWelcomeOverlay:not(.tw-closing) { display: flex !important; opacity: 1 !important; visibility: visible !important; }
+html.tesca-returning #tescaWelcomeOverlay { display: none !important; }
+html:not(.tesca-returning) #tescaWelcomeOverlay:not(.tw-closing) { display: flex !important; opacity: 1 !important; visibility: visible !important; }
 #tescaWelcomeBox:not(.tw-zoom-out) { opacity: 1 !important; visibility: visible !important; }
 </style>
 <div id="tescaWelcomeOverlay" class="tw-backdrop">
