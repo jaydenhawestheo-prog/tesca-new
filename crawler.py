@@ -20,8 +20,8 @@ SEEDS = [
     W + "Internet",
     "https://" + "docs.python.org/3/",
     "https://" + "developer.mozilla.org/en-US/docs/Web/JavaScript",
-    "https://" + "://bbc.com",
-    "https://" + "://nationalgeographic.com"
+    "https://bbc.com",
+    "https://nationalgeographic.com"
 ]
 
 docs = {}
@@ -61,3 +61,4 @@ with open("index.json", "w", encoding="utf-8") as f:
     json.dump({"documents": docs, "inverted_index": inv}, f, ensure_ascii=False)
 
 print(f"\nSUCCESS: Indexed {len(docs)} clean pages into index.json!")
+
