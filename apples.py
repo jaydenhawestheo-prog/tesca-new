@@ -136,7 +136,17 @@ window.addEventListener("beforeinstallprompt", e => {
   document.body.appendChild(btn);
 });
 </script>"""
-            html = html.replace("</html>", pwa_snippet + """
+            html = html.replace("<head>", "<head>\n" + """<style id="tescaWelcomeHide"></style>
+<script>
+(function(){
+  const K = "tesca_welcomed_v1";
+  if (localStorage.getItem(K) === "1") {
+    document.getElementById("tescaWelcomeHide").textContent = "#greetBox, .welcome-banner, [data-welcome] { display: none !important; }";
+  } else {
+    localStorage.setItem(K, "1");
+  }
+})();
+</script>""", 1).replace("</html>", pwa_snippet + """
 <script>
 (function(){
   const WELCOME_KEY = "tesca_welcomed_v1";
