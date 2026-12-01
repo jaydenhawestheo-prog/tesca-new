@@ -381,208 +381,7 @@ function openTescaKnowMore() {
 </script>
 <!-- TESCA_WELCOME_END -->
 
-<!-- TESCA_AUTOCOMPLETE_START -->
-<style>
-  #tescaSuggestBox {
-    opacity: 0;
-    transform: translateY(-6px) scale(0.99);
-    pointer-events: none;
-    transition: opacity 0.16s cubic-bezier(0.2, 0, 0, 1), transform 0.16s cubic-bezier(0.2, 0, 0, 1);
-    will-change: opacity, transform;
-  }
-  #tescaSuggestBox.open {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-    pointer-events: auto;
-  }
-  .tesca-sug-row {
-    padding: 11px 18px;
-    cursor: pointer;
-    font-size: .96rem;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    transition: background-color 0.12s ease, color 0.12s ease, padding-left 0.12s ease;
-  }
-  .tesca-sug-row.active {
-    background: rgba(20, 184, 166, 0.16);
-    color: #14b8a6;
-    padding-left: 22px;
-  }
-</style>
-<script>
-(function(){
-  const input = document.querySelector('input[name="q"]');
-  if (!input) return;
-  input.setAttribute("autocomplete", "off");
-  input.setAttribute("autocorrect", "off");
-  input.setAttribute("spellcheck", "false");
 
-  const form = input.closest("form") || input.parentElement;
-  if (getComputedStyle(form).position === "static") {
-    form.style.position = "relative";
-  }
-
-  const box = document.createElement("div");
-  box.id = "tescaSuggestBox";
-  box.style.cssText = "position:absolute;left:0;right:0;top:calc(100% + 6px);background:var(--pill,#fff);color:var(--txt,#111);border:1.5px solid var(--bdr,#dadce0);border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,0.2);z-index:9998;overflow:hidden;text-align:left;backdrop-filter:blur(14px)";
-  form.appendChild(box);
-
-  const TRENDING = [
-    "ISRO", "Chandrayaan-3", "Bengaluru weather", "Space exploration",
-    "Python programming", "Artificial intelligence", "James Webb Space Telescope"
-  ];
-  const HISTORY_KEY = "tesca_recent_searches";
-  const cache = new Map();
-  let timer = null;
-  let controller = null;
-  let items = [];
-  let activeIdx = -1;
-
-  function getHistory() {
-    try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]"); } catch (e) { return []; }
-  }
-
-  function saveHistory(term) {
-    if (!term) return;
-    try {
-      const list = [term, ...getHistory().filter(x => x.toLowerCase() !== term.toLowerCase())].slice(0, 5);
-      localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
-    } catch (e) {}
-  }
-
-  form.addEventListener("submit", () => saveHistory(input.value.trim()));
-
-  function openBox() {
-    requestAnimationFrame(() => box.classList.add("open"));
-  }
-
-  function hide() {
-    box.classList.remove("open");
-    activeIdx = -1;
-  }
-
-  function highlight(idx) {
-    const rows = box.querySelectorAll(".tesca-sug-row");
-    rows.forEach((r, i) => r.classList.toggle("active", i === idx));
-  }
-
-  function submitChoice(val) {
-    input.value = val;
-    saveHistory(val);
-    hide();
-    if (form.tagName === "FORM") form.submit();
-    else window.location.href = "/search?q=" + encodeURIComponent(val);
-  }
-
-  function render(list, q, isRecent = false) {
-    items = list;
-    activeIdx = -1;
-    if (!list.length) { hide(); return; }
-    const ql = q.toLowerCase();
-    box.innerHTML = list.map((text, i) => {
-      const low = text.toLowerCase();
-      const label = (ql && low.startsWith(ql))
-        ? `${text.slice(0, q.length)}<strong>${text.slice(q.length)}</strong>`
-        : text;
-      const badge = isRecent
-        ? `<span style="font-size:.72rem;opacity:.55;font-weight:600">Recent</span>`
-        : "";
-      return `<div class="tesca-sug-row" data-idx="${i}"><span style="display:flex;align-items:center;gap:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><span style="opacity:.55;font-size:.85rem">${isRecent ? "&#128337;" : "&#128269;"}</span><span>${label}</span></span>${badge}</div>`;
-    }).join("");
-    openBox();
-
-    box.querySelectorAll(".tesca-sug-row").forEach(row => {
-      row.addEventListener("pointerenter", () => {
-        activeIdx = parseInt(row.dataset.idx, 10);
-        highlight(activeIdx);
-      });
-      row.addEventListener("pointerdown", e => {
-        e.preventDefault();
-        submitChoice(items.at(parseInt(row.dataset.idx, 10)));
-      });
-    });
-  }
-
-  function getInstantLocal(q) {
-    const ql = q.toLowerCase();
-    const pool = [...new Set([...getHistory(), ...TRENDING])];
-    return pool.filter(item => item.toLowerCase().includes(ql)).slice(0, 4);
-  }
-
-  async function fetchSuggestions(q) {
-    if (cache.has(q)) {
-      render(cache.get(q), q);
-      return;
-    }
-    if (controller) controller.abort();
-    controller = new AbortController();
-    try {
-      const url = "https://en.wikipedia.org/w/api.php?action=opensearch&limit=7&namespace=0&format=json&origin=*&search=" + encodeURIComponent(q);
-      const res = await fetch(url, { signal: controller.signal });
-      const data = await res.json();
-      const remote = Array.isArray(data) && Array.isArray(data.at(1)) ? data.at(1) : [];
-      const merged = [...new Set([...getInstantLocal(q), ...remote])].slice(0, 7);
-      cache.set(q, merged);
-      if (input.value.trim() === q) render(merged, q);
-    } catch (e) {}
-  }
-
-  input.addEventListener("input", () => {
-    const q = input.value.trim();
-    clearTimeout(timer);
-    if (!q) {
-      const hist = getHistory();
-      render(hist.length ? hist : TRENDING.slice(0, 5), "", hist.length > 0);
-      return;
-    }
-    if (cache.has(q)) {
-      render(cache.get(q), q);
-      return;
-    }
-    // Show instant 0ms local matches immediately while remote results load
-    const instant = getInstantLocal(q);
-    if (instant.length) render(instant, q);
-    timer = setTimeout(() => fetchSuggestions(q), 65);
-  });
-
-  input.addEventListener("focus", () => {
-    const q = input.value.trim();
-    if (!q) {
-      const hist = getHistory();
-      render(hist.length ? hist : TRENDING.slice(0, 5), "", hist.length > 0);
-    } else if (cache.has(q)) {
-      render(cache.get(q), q);
-    } else {
-      const instant = getInstantLocal(q);
-      if (instant.length) render(instant, q);
-    }
-  });
-
-  input.addEventListener("keydown", e => {
-    if (!box.classList.contains("open") || !items.length) return;
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      activeIdx = (activeIdx + 1) % items.length;
-      highlight(activeIdx);
-      input.value = items.at(activeIdx);
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      activeIdx = (activeIdx - 1 + items.length) % items.length;
-      highlight(activeIdx);
-      input.value = items.at(activeIdx);
-    } else if (e.key === "Escape") {
-      hide();
-    }
-  });
-
-  document.addEventListener("pointerdown", e => {
-    if (!form.contains(e.target)) hide();
-  });
-})();
-</script>
-<!-- TESCA_AUTOCOMPLETE_END -->
 </body></html>""".replace("__STYLE__", STYLE).replace("__JS__", JS)
 
 
@@ -876,6 +675,208 @@ function openTescaKnowMore() {
   }, 220);
 }
 </script>
+<!-- TESCA_AUTOCOMPLETE_START -->
+<style>
+  #tescaSuggestBox {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.99);
+    pointer-events: none;
+    transition: opacity 0.16s cubic-bezier(0.2, 0, 0, 1), transform 0.16s cubic-bezier(0.2, 0, 0, 1);
+    will-change: opacity, transform;
+  }
+  #tescaSuggestBox.open {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    pointer-events: auto;
+  }
+  .tesca-sug-row {
+    padding: 11px 18px;
+    cursor: pointer;
+    font-size: .96rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    transition: background-color 0.12s ease, color 0.12s ease, padding-left 0.12s ease;
+  }
+  .tesca-sug-row.active {
+    background: rgba(20, 184, 166, 0.16);
+    color: #14b8a6;
+    padding-left: 22px;
+  }
+</style>
+<script>
+(function(){
+  const input = document.querySelector('input[name="q"]');
+  if (!input) return;
+  input.setAttribute("autocomplete", "off");
+  input.setAttribute("autocorrect", "off");
+  input.setAttribute("spellcheck", "false");
+
+  const form = input.closest("form") || input.parentElement;
+  if (getComputedStyle(form).position === "static") {
+    form.style.position = "relative";
+  }
+
+  const box = document.createElement("div");
+  box.id = "tescaSuggestBox";
+  box.style.cssText = "position:absolute;left:0;right:0;top:calc(100% + 6px);background:var(--pill,#fff);color:var(--txt,#111);border:1.5px solid var(--bdr,#dadce0);border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,0.2);z-index:9998;overflow:hidden;text-align:left;backdrop-filter:blur(14px)";
+  form.appendChild(box);
+
+  const TRENDING = [
+    "ISRO", "Chandrayaan-3", "Bengaluru weather", "Space exploration",
+    "Python programming", "Artificial intelligence", "James Webb Space Telescope"
+  ];
+  const HISTORY_KEY = "tesca_recent_searches";
+  const cache = new Map();
+  let timer = null;
+  let controller = null;
+  let items = [];
+  let activeIdx = -1;
+
+  function getHistory() {
+    try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]"); } catch (e) { return []; }
+  }
+
+  function saveHistory(term) {
+    if (!term) return;
+    try {
+      const list = [term, ...getHistory().filter(x => x.toLowerCase() !== term.toLowerCase())].slice(0, 5);
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
+    } catch (e) {}
+  }
+
+  form.addEventListener("submit", () => saveHistory(input.value.trim()));
+
+  function openBox() {
+    requestAnimationFrame(() => box.classList.add("open"));
+  }
+
+  function hide() {
+    box.classList.remove("open");
+    activeIdx = -1;
+  }
+
+  function highlight(idx) {
+    const rows = box.querySelectorAll(".tesca-sug-row");
+    rows.forEach((r, i) => r.classList.toggle("active", i === idx));
+  }
+
+  function submitChoice(val) {
+    input.value = val;
+    saveHistory(val);
+    hide();
+    if (form.tagName === "FORM") form.submit();
+    else window.location.href = "/search?q=" + encodeURIComponent(val);
+  }
+
+  function render(list, q, isRecent = false) {
+    items = list;
+    activeIdx = -1;
+    if (!list.length) { hide(); return; }
+    const ql = q.toLowerCase();
+    box.innerHTML = list.map((text, i) => {
+      const low = text.toLowerCase();
+      const label = (ql && low.startsWith(ql))
+        ? `${text.slice(0, q.length)}<strong>${text.slice(q.length)}</strong>`
+        : text;
+      const badge = isRecent
+        ? `<span style="font-size:.72rem;opacity:.55;font-weight:600">Recent</span>`
+        : "";
+      return `<div class="tesca-sug-row" data-idx="${i}"><span style="display:flex;align-items:center;gap:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><span style="opacity:.55;font-size:.85rem">${isRecent ? "&#128337;" : "&#128269;"}</span><span>${label}</span></span>${badge}</div>`;
+    }).join("");
+    openBox();
+
+    box.querySelectorAll(".tesca-sug-row").forEach(row => {
+      row.addEventListener("pointerenter", () => {
+        activeIdx = parseInt(row.dataset.idx, 10);
+        highlight(activeIdx);
+      });
+      row.addEventListener("pointerdown", e => {
+        e.preventDefault();
+        submitChoice(items.at(parseInt(row.dataset.idx, 10)));
+      });
+    });
+  }
+
+  function getInstantLocal(q) {
+    const ql = q.toLowerCase();
+    const pool = [...new Set([...getHistory(), ...TRENDING])];
+    return pool.filter(item => item.toLowerCase().includes(ql)).slice(0, 4);
+  }
+
+  async function fetchSuggestions(q) {
+    if (cache.has(q)) {
+      render(cache.get(q), q);
+      return;
+    }
+    if (controller) controller.abort();
+    controller = new AbortController();
+    try {
+      const url = "https://en.wikipedia.org/w/api.php?action=opensearch&limit=7&namespace=0&format=json&origin=*&search=" + encodeURIComponent(q);
+      const res = await fetch(url, { signal: controller.signal });
+      const data = await res.json();
+      const remote = Array.isArray(data) && Array.isArray(data.at(1)) ? data.at(1) : [];
+      const merged = [...new Set([...getInstantLocal(q), ...remote])].slice(0, 7);
+      cache.set(q, merged);
+      if (input.value.trim() === q) render(merged, q);
+    } catch (e) {}
+  }
+
+  input.addEventListener("input", () => {
+    const q = input.value.trim();
+    clearTimeout(timer);
+    if (!q) {
+      const hist = getHistory();
+      render(hist.length ? hist : TRENDING.slice(0, 5), "", hist.length > 0);
+      return;
+    }
+    if (cache.has(q)) {
+      render(cache.get(q), q);
+      return;
+    }
+    // Show instant 0ms local matches immediately while remote results load
+    const instant = getInstantLocal(q);
+    if (instant.length) render(instant, q);
+    timer = setTimeout(() => fetchSuggestions(q), 65);
+  });
+
+  input.addEventListener("focus", () => {
+    const q = input.value.trim();
+    if (!q) {
+      const hist = getHistory();
+      render(hist.length ? hist : TRENDING.slice(0, 5), "", hist.length > 0);
+    } else if (cache.has(q)) {
+      render(cache.get(q), q);
+    } else {
+      const instant = getInstantLocal(q);
+      if (instant.length) render(instant, q);
+    }
+  });
+
+  input.addEventListener("keydown", e => {
+    if (!box.classList.contains("open") || !items.length) return;
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      activeIdx = (activeIdx + 1) % items.length;
+      highlight(activeIdx);
+      input.value = items.at(activeIdx);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      activeIdx = (activeIdx - 1 + items.length) % items.length;
+      highlight(activeIdx);
+      input.value = items.at(activeIdx);
+    } else if (e.key === "Escape") {
+      hide();
+    }
+  });
+
+  document.addEventListener("pointerdown", e => {
+    if (!form.contains(e.target)) hide();
+  });
+})();
+</script>
+<!-- TESCA_AUTOCOMPLETE_END -->
 <!-- TESCA_WELCOME_END -->
 </body></html>""".replace("__STYLE__", STYLE).replace("__JS__", JS)
 
