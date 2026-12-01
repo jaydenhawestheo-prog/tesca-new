@@ -136,7 +136,37 @@ window.addEventListener("beforeinstallprompt", e => {
   document.body.appendChild(btn);
 });
 </script>"""
-            html = html.replace("</html>", pwa_snippet + "\n</html>", 1) if "</html>" in html else (html + pwa_snippet)
+            html = html.replace("</html>", pwa_snippet + """
+<script>
+(function(){
+  const WELCOME_KEY = "tesca_welcomed_v1";
+  const alreadyWelcomed = localStorage.getItem(WELCOME_KEY) === "1";
+
+  function handleWelcome() {
+    document.querySelectorAll("div, p, h1, h2, h3, span, section").forEach(el => {
+      if (el.children.length === 0 && /welcome to tesca/i.test(el.textContent.trim())) {
+        const card = el.closest("[class*='card'], [style*='border'], [style*='background']") || el.parentElement;
+        if (alreadyWelcomed) {
+          if (card && card !== document.body && card.id !== "resOut") card.style.display = "none";
+          else el.style.display = "none";
+        }
+      }
+    });
+    if (!alreadyWelcomed) {
+      localStorage.setItem(WELCOME_KEY, "1");
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", handleWelcome);
+  } else {
+    handleWelcome();
+  }
+  const obs = new MutationObserver(handleWelcome);
+  obs.observe(document.documentElement, { childList: true, subtree: true });
+})();
+</script>
+""" + "\n</html>", 1) if "</html>" in html else (html + pwa_snippet)
             response.set_data(html)
     return response
 
