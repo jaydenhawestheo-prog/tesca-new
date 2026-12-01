@@ -101,6 +101,45 @@ self.addEventListener("fetch", e => {
   e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
 });"""
     return Response(sw_js, mimetype="application/javascript")
+
+@app.after_request
+def inject_pwa_tags(response):
+    if response.content_type and "text/html" in response.content_type:
+        html = response.get_data(as_text=True)
+        if "/manifest.json" not in html:
+            pwa_snippet = """<link rel="manifest" href="/manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" sizes="192x192" href="/icon-192.png">
+<meta name="theme-color" content="#14b8a6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tesca">
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+}
+let _tescaPrompt = null;
+window.addEventListener("beforeinstallprompt", e => {
+  e.preventDefault();
+  _tescaPrompt = e;
+  if (document.getElementById("tescaInstallBtn")) return;
+  const btn = document.createElement("button");
+  btn.id = "tescaInstallBtn";
+  btn.textContent = "Install Tesca App";
+  btn.style.cssText = "position:fixed;right:18px;bottom:18px;z-index:9997;background:#0f172a;color:#14b8a6;border:1.5px solid #14b8a6;border-radius:999px;padding:10px 18px;font-weight:800;font-size:.86rem;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35)";
+  btn.onclick = async () => {
+    if (!_tescaPrompt) return;
+    _tescaPrompt.prompt();
+    await _tescaPrompt.userChoice;
+    _tescaPrompt = null;
+    btn.remove();
+  };
+  document.body.appendChild(btn);
+});
+</script>"""
+            html = html.replace("</html>", pwa_snippet + "\n</html>", 1) if "</html>" in html else (html + pwa_snippet)
+            response.set_data(html)
+    return response
+
 # === TESCA_PWA_END ===
 
 @app.route("/")
