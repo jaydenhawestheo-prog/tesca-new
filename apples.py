@@ -339,42 +339,74 @@ def api_videos():
     q = request.args.get("q", "").strip()
     if not q:
         return jsonify({"videos": []})
+    videos = []
+    # 1. Try YouTube search results
     try:
         url = "https://www.youtube.com/results?search_query=" + urllib.parse.quote(q)
-        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0", "Accept-Language": "en-US,en;q=0.9"})
+        req = urllib.request.Request(url, headers={
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+            "Accept-Language": "en-US,en;q=0.9"
+        })
         with urllib.request.urlopen(req, timeout=5) as resp:
             html = resp.read().decode("utf-8", errors="ignore")
-        m = re.search(rrvar ytInitialData = ({.*?});</script>", html)
-        if not m:
-            return jsonify({"videos": []})
-        data = json.loads(m.group(1))
-        sections = data.get("contents", {}).get("twoColumnSearchResultsRenderer", {}).get("primaryContents", {}).get("sectionListRenderer", {}).get("contents", [])
-        videos = []
-        for sec in sections:
-            for item in sec.get("itemSectionRenderer", {}).get("contents", []):
-                vr = item.get("videoRenderer")
-                if not vr or not vr.get("videoId"):
-                    continue
-                vid = vr["videoId"]
-                title = "".join(r.get("text", "") for r in vr.get("title", {}).get("runs", []))
-                channel = "".join(r.get("text", "") for r in vr.get("ownerText", {}).get("runs", []))
-                dur = vr.get("lengthText", {}).get("simpleText", "")
-                pub = vr.get("publishedTimeText", {}).get("simpleText", "")
-                snip = "".join(r.get("text", "") for r in vr.get("detailedMetadataSnippets", [{}])[0].get("snippetText", {}).get("runs", [])) if vr.get("detailedMetadataSnippets") else ""
-                videos.append({
-                    "id": vid,
-                    "title": title,
-                    "channel": channel or "YouTube",
-                    "duration": dur or "Video",
-                    "published": pub,
-                    "snippet": snip,
-                    "thumb": f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg",
-                    "url": f"https://www.youtube.com/watch?v={vid}"
-                })
+        m = re.search(r"var ytInitialData = ({.*?});</script>", html)
+        if m:
+            data = json.loads(m.group(1))
+            sections = data.get("contents", {}).get("twoColumnSearchResultsRenderer", {}).get("primaryContents", {}).get("sectionListRenderer", {}).get("contents", [])
+            for sec in sections:
+                for item in sec.get("itemSectionRenderer", {}).get("contents", []):
+                    vr = item.get("videoRenderer")
+                    if not vr or not vr.get("videoId"):
+                        continue
+                    vid = vr["videoId"]
+                    title = "".join(r.get("text", "") for r in vr.get("title", {}).get("runs", []))
+                    channel = "".join(r.get("text", "") for r in vr.get("ownerText", {}).get("runs", []))
+                    dur = vr.get("lengthText", {}).get("simpleText", "")
+                    pub = vr.get("publishedTimeText", {}).get("simpleText", "")
+                    snip = "".join(r.get("text", "") for r in vr.get("detailedMetadataSnippets", [{}])[0].get("snippetText", {}).get("runs", [])) if vr.get("detailedMetadataSnippets") else ""
+                    videos.append({
+                        "id": vid,
+                        "source": "youtube",
+                        "title": title,
+                        "channel": channel or "YouTube",
+                        "duration": dur or "Video",
+                        "published": pub,
+                        "snippet": snip,
+                        "thumb": f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg",
+                        "url": f"https://www.youtube.com/watch?v={vid}"
+                    })
+                    if len(videos) >= 10:
+                        break
                 if len(videos) >= 10:
                     break
-            if len(videos) >= 10:
-                break
-        return jsonify({"videos": videos})
     except Exception:
-        return jsonify({"videos": []})
+        pass
+
+    # 2. Fallback to Wikimedia Commons videos if YouTube returns empty
+    if not videos:
+        try:
+            w_url = f"https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=filetype:video+{urllib.parse.quote(q)}&gsrnamespace=6&gsrlimit=8&prop=videoinfo|imageinfo&viprop=url|thumburl|duration&viurlwidth=480&iiprop=url|thumburl&iiurlwidth=480&format=json"
+            req = urllib.request.Request(w_url, headers={"User-Agent": "TescaSearch/1.0"})
+            with urllib.request.urlopen(req, timeout=5) as resp:
+                wdata = json.load(resp)
+            for p in wdata.get("query", {}).get("pages", {}).values():
+                info = (p.get("videoinfo") or p.get("imageinfo") or [{}])[0]
+                if not info.get("thumburl"):
+                    continue
+                dsec = info.get("duration")
+                dur = f"{int(dsec // 60)}:{int(dsec % 60):02d}" if dsec else "Video"
+                videos.append({
+                    "id": "",
+                    "source": "wikimedia",
+                    "title": re.sub(r"^File:|\.[^.]+$", "", p.get("title", ""), flags=re.I),
+                    "channel": "Wikimedia Commons",
+                    "duration": dur,
+                    "published": "Free Media",
+                    "snippet": "Open-license video from Wikimedia Commons.",
+                    "thumb": info.get("thumburl", ""),
+                    "url": info.get("url", "")
+                })
+        except Exception:
+            pass
+
+    return jsonify({"videos": videos})
