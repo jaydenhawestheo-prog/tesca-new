@@ -273,7 +273,7 @@ window.addEventListener("beforeinstallprompt", e => {
 
       if (mode === "videos" && !videoBox.dataset.loaded) {
         videoBox.dataset.loaded = "1";
-        const ytSearch = "https://https://youtube.com" + encodeURIComponent(q);
+        const ytSearch = "https://https://www.youtube.com/results?search_query=" + encodeURIComponent(q);
         videoBox.innerHTML = `<div style="display:flex;flex-direction:column;gap:14px">${[1,2,3,4].map(() => `<div style="display:flex;gap:16px;padding:12px;border-radius:14px;background:var(--card,#fff);border:1px solid var(--bdr,#dadce0)"><div style="width:210px;height:118px;border-radius:10px;background:var(--bdr,#e2e8f0);flex-shrink:0"></div><div style="flex:1"><div style="height:18px;width:70%;background:var(--bdr,#e2e8f0);border-radius:6px;margin-bottom:10px"></div><div style="height:13px;width:40%;background:var(--bdr,#e2e8f0);border-radius:6px"></div></div></div>`).join("")}</div>`;
 
         let vModal = document.getElementById("tescaVideoModal");
@@ -318,7 +318,7 @@ window.addEventListener("beforeinstallprompt", e => {
 
             videoBox.querySelectorAll(".tesca-vid-row").forEach(row => {
               row.addEventListener("click", () => {
-                document.getElementById("tescaYtFrame").src = "https://https://youtube-nocookie.com" + row.dataset.vid + "?autoplay=1";
+                document.getElementById("tescaYtFrame").src = "https://https://www.youtube-nocookie.com/embed/" + row.dataset.vid + "?autoplay=1";
                 document.getElementById("tescaVmTitle").textContent = row.dataset.title;
                 document.getElementById("tescaVmExt").href = row.dataset.url;
                 vModal.style.display = "flex";
