@@ -88,10 +88,10 @@ try{
     didYouMeanHtml=`<div style="margin-bottom:16px;font-size:.98rem;color:var(--sub)">Did you mean: <a href="/search?q=${encodeURIComponent(sug)}" style="color:var(--acc);font-weight:700;font-style:italic;text-decoration:none">${esc(sug)}</a>?</div>`;
   }
 }catch(e){}
-const d=await r.json(),titles=Array.isArray(d)?d.at(1)||[]:[],urls=Array.isArray(d)?d.at(3)||[]:[];
+const d=await r.json(),sr=(d&&d.query&&d.query.search)||[],titles=sr.map(x=>x.title),urls=titles.map(t=>WIKI+"/wiki/"+encodeURIComponent(t.replace(/ /g,"_")));
 if(!titles.length){out.innerHTML=(didYouMeanHtml+greetHtml)||"<p>No articles found for <strong>"+esc(q)+"</strong>.</p>";return;}
 if(lucky&&urls.at(0)){location.href=urls.at(0);return;}
-const cKey="tesca-cache-v7-"+q.toLowerCase();
+const cKey="tesca-cache-v8-"+q.toLowerCase();
 const cached=localStorage.getItem(cKey);
 if(cached){out.innerHTML=cached;return;}
 out.innerHTML=[1,2,3].map(()=>'<div class="item"><div class="skel" style="width:92px;height:92px;flex-shrink:0"></div><div style="flex:1"><div class="skel" style="height:20px;width:55%;margin-bottom:10px"></div><div class="skel" style="height:14px;width:90%;margin-bottom:8px"></div><div class="skel" style="height:14px;width:75%"></div></div></div>').join("");
