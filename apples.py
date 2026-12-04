@@ -338,7 +338,7 @@ import re, urllib.parse
 def api_videos():
     q = request.args.get("q", "").strip()
     if not q:
-        return jsonify({"videos": []})
+        return {"videos": []}
     videos = []
     # 1. Try YouTube search results
     try:
@@ -409,4 +409,4 @@ def api_videos():
         except Exception:
             pass
 
-    return jsonify({"videos": videos})
+    return {"videos": videos}
