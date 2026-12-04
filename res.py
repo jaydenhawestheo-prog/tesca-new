@@ -39,7 +39,7 @@ window.addEventListener("beforeinstallprompt", e => {
 <a href="/game" class="game-btn">Play Tesca Space</a><button type="button" class="theme-btn" onclick="toggleTheme()">Dark Mode</button></nav></header>
 <div class="wrap"><main class="card"><form action="/search" class="hero-search" style="margin-top:0"><div class="search-wrap">
 <input id="qInput" name="q" value="{{q}}" class="search-box" placeholder="Search Tesca..." autocomplete="off" required>
-<button type="button" class="mic-btn" onclick="startVoice()">&#127908;</button><div id="sugBox" class="suggestions"></div></div>
+<button type="button" class="mic-btn" onclick="startVoice()">&#127908;</button></div>
 <button type="submit" class="btn">Search</button></form><h1>Results for "{{q}}"</h1>
 <div id="resOut"><p>Searching Tesca...</p></div></main></div>__JS__
 <script>loadResults({{q|tojson}}, {{lucky|tojson}});</script><!-- TESCA_ZEROCLICK_START -->
@@ -151,7 +151,8 @@ window.addEventListener("beforeinstallprompt", e => {
   const tabs = [
     { id: "all", label: "All" },
     { id: "images", label: "Images" },
-    { id: "news", label: "News" }
+    { id: "news", label: "News" },
+    { id: "videos", label: "Videos" }
   ];
   tabBar.innerHTML = tabs.map((t, i) => `<button type="button" data-tab="${t.id}" style="background:none;border:none;cursor:pointer;padding:4px 2px;font:inherit;color:${i===0?'var(--acc,#1a73e8)':'var(--sub,#5f6368)'};border-bottom:3px solid ${i===0?'var(--acc,#1a73e8)':'transparent'};transition:all .15s">${t.label}</button>`).join("");
   mainEl.insertBefore(tabBar, box);
@@ -165,6 +166,11 @@ window.addEventListener("beforeinstallprompt", e => {
   newsBox.id = "tescaNewsBox";
   newsBox.style.cssText = "display:none;margin-bottom:24px";
   mainEl.insertBefore(newsBox, target);
+
+  const videoBox = document.createElement("div");
+  videoBox.id = "tescaVideoBox";
+  videoBox.style.cssText = "display:none;margin-bottom:24px";
+  mainEl.insertBefore(videoBox, target);
 
   // Knowledge Panel (Right-side summary card on wide screens)
   const kpBox = document.createElement("div");
@@ -185,7 +191,7 @@ window.addEventListener("beforeinstallprompt", e => {
   const paaBox = document.createElement("div");
   paaBox.id = "tescaPAA";
   paaBox.style.cssText = "background:var(--card,#fff);border:1px solid var(--bdr,#dadce0);border-radius:16px;padding:16px 20px;margin:22px 0";
-  fetch("https://" + "en.wikipedia.org" + "/api/rest_v1/page/summary/" + encodeURIComponent(q))
+  fetch("https://en.wikipedia.org/w/api.php?action=query&list=search&srlimit=5&format=json&origin=*&srsearch=" + encodeURIComponent(q))
     .then(r => r.json())
     .then(d => {
       const hits = (d && d.query && d.query.search) || [];
@@ -212,6 +218,7 @@ window.addEventListener("beforeinstallprompt", e => {
       paaBox.style.display = mode === "all" ? "block" : "none";
       imgGrid.style.display = mode === "images" ? "grid" : "none";
       newsBox.style.display = mode === "news" ? "block" : "none";
+      videoBox.style.display = mode === "videos" ? "block" : "none";
 
       if (mode === "images" && !imgGrid.dataset.loaded) {
         imgGrid.dataset.loaded = "1";
@@ -262,6 +269,32 @@ window.addEventListener("beforeinstallprompt", e => {
             if (!hits.length) { newsBox.innerHTML = "<p>No recent news found.</p>"; return; }
             newsBox.innerHTML = hits.map(h => `<div style="background:var(--card,#fff);border:1px solid var(--bdr,#dadce0);border-radius:14px;padding:16px 20px;margin-bottom:14px"><div style="font-size:.72rem;font-weight:800;color:var(--acc,#1a73e8);text-transform:uppercase">Tesca News</div><a href="/search?q=${encodeURIComponent(h.title)}" style="font-size:1.1rem;font-weight:700;color:var(--acc,#1a73e8);text-decoration:none;display:block;margin:4px 0">${h.title}</a><p style="font-size:.9rem;color:var(--sub,#4d5156)">${h.snippet.replace(/<[^>]+>/g, "")}...</p></div>`).join("");
           }).catch(() => { newsBox.innerHTML = "<p>Could not load news.</p>"; });
+      }
+
+      if (mode === "videos" && !videoBox.dataset.loaded) {
+        videoBox.dataset.loaded = "1";
+        const ytSearch = "https://https://youtube.com" + encodeURIComponent(q);
+        videoBox.innerHTML = "<p>Loading videos...</p>";
+        const vUrl = "https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=filetype:video+" + encodeURIComponent(q) + "&gsrnamespace=6&gsrlimit=8&prop=videoinfo|imageinfo&viprop=url|thumburl|duration&viurlwidth=400&iiprop=url|thumburl&iiurlwidth=400&format=json&origin=*";
+        fetch(vUrl)
+          .then(r => r.json())
+          .then(d => {
+            const pages = Object.values((d && d.query && d.query.pages) || {});
+            const header = `<div style="display:flex;justify-content:space-between;align-items:center;background:var(--card,#fff);border:1px solid var(--bdr,#dadce0);border-radius:14px;padding:12px 18px;margin-bottom:16px"><span style="font-size:.95rem;font-weight:700">&#127909; Video Results</span><a href="${ytSearch}" target="_blank" rel="noopener" style="background:#ff0000;color:#fff;text-decoration:none;padding:7px 14px;border-radius:999px;font-size:.82rem;font-weight:700">Search on YouTube &rarr;</a></div>`;
+            if (!pages.length) {
+              videoBox.innerHTML = header + `<p>No direct Wikimedia videos found for "${q}". Click <strong>Search on YouTube</strong> above!</p>`;
+              return;
+            }
+            const cards = pages.map(p => {
+              const info = (p.videoinfo && p.videoinfo[0]) || (p.imageinfo && p.imageinfo[0]) || {};
+              const title = p.title.replace(/^File:/i, "").replace(/\.[^.]+$/, "");
+              const thumb = info.thumburl || "";
+              const vidUrl = info.url || ("https://commons.wikimedia.org/wiki/" + encodeURIComponent(p.title));
+              const dur = info.duration ? Math.floor(info.duration / 60) + ":" + String(Math.round(info.duration % 60)).padStart(2, "0") : "Video";
+              return `<div style="background:var(--card,#fff);border:1px solid var(--bdr,#dadce0);border-radius:14px;overflow:hidden;margin-bottom:16px">${thumb ? `<div style="position:relative;background:#000"><video src="${vidUrl}" poster="${thumb}" controls preload="none" style="width:100%;max-height:360px;display:block"></video><span style="position:relative;float:right;margin:-28px 10px 0 0;background:rgba(0,0,0,.8);color:#fff;padding:2px 8px;border-radius:6px;font-size:.75rem;font-weight:700">${dur}</span></div>` : ""}<div style="padding:12px 16px"><a href="${vidUrl}" target="_blank" rel="noopener" style="font-size:1.05rem;font-weight:700;color:var(--acc,#1a73e8);text-decoration:none">${title}</a></div></div>`;
+            }).join("");
+            videoBox.innerHTML = header + cards;
+          }).catch(() => { videoBox.innerHTML = "<p>Could not load videos.</p>"; });
       }
     });
   });
