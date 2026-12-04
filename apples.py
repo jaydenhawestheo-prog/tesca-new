@@ -250,9 +250,16 @@ def api_local_search():
     if not q or not LOCAL_DOCS:
         return {"results": []}
     ql = q.lower()
-    words = re.findall(r"\w+", ql)
+    stop = {"i", "a", "an", "the", "to", "of", "in", "on", "for", "and", "or", "is", "it", "at", "by"}
+    raw_words = re.findall(r"\w+", ql)
+    words = [w for w in raw_words if w not in stop] or raw_words
     scores = {}
     total_docs = len(LOCAL_DOCS)
+    if len(ql) >= 4:
+        for idx_str, doc in LOCAL_DOCS.items():
+            txt = (doc.get("title", "") + " " + doc.get("text", "")).lower()
+            if ql in txt:
+                scores[idx_str] = scores.get(idx_str, 0) + 15.0
     for w in words:
         doc_ids = LOCAL_INDEX.get(w, [])
         if not doc_ids:
@@ -409,4 +416,6 @@ def api_videos():
         except Exception:
             pass
 
+    ql_v = q.lower()
+    videos.sort(key=lambda v: (ql_v in v.get("title", "").lower(), "official" in v.get("title", "").lower()), reverse=True)
     return {"videos": videos}

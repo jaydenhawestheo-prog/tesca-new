@@ -77,7 +77,7 @@ if(["hi","hello","hey","hiya","how are you","who are you"].includes(ql)){
 }
 try{
 const [r,spR]=await Promise.all([
-  fetch(WIKI+"/w/api.php?action=opensearch&format=json&origin=*&limit=6&profile=engine_autoselect&search="+encodeURIComponent(q)),
+  fetch(WIKI+"/w/api.php?action=query&list=search&srlimit=8&srprop=snippet&format=json&origin=*&srsearch="+encodeURIComponent(q)),
   fetch(WIKI+"/w/api.php?action=query&list=search&srinfo=suggestion&srlimit=1&format=json&origin=*&srsearch="+encodeURIComponent(q))
 ]);
 let didYouMeanHtml="";
