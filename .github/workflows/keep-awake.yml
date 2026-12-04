@@ -1,0 +1,11 @@
+name: Keep Render Awake
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-laTescat
+    sTescas:
+      - name: Ping Tesca��        run: curl -fsS https://Tescaca-new.onrender.com/ping
