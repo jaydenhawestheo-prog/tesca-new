@@ -274,26 +274,56 @@ window.addEventListener("beforeinstallprompt", e => {
       if (mode === "videos" && !videoBox.dataset.loaded) {
         videoBox.dataset.loaded = "1";
         const ytSearch = "https://https://youtube.com" + encodeURIComponent(q);
-        videoBox.innerHTML = "<p>Loading videos...</p>";
-        const vUrl = "https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=filetype:video+" + encodeURIComponent(q) + "&gsrnamespace=6&gsrlimit=8&prop=videoinfo|imageinfo&viprop=url|thumburl|duration&viurlwidth=400&iiprop=url|thumburl&iiurlwidth=400&format=json&origin=*";
-        fetch(vUrl)
+        videoBox.innerHTML = `<div style="display:flex;flex-direction:column;gap:14px">${[1,2,3,4].map(() => `<div style="display:flex;gap:16px;padding:12px;border-radius:14px;background:var(--card,#fff);border:1px solid var(--bdr,#dadce0)"><div style="width:210px;height:118px;border-radius:10px;background:var(--bdr,#e2e8f0);flex-shrink:0"></div><div style="flex:1"><div style="height:18px;width:70%;background:var(--bdr,#e2e8f0);border-radius:6px;margin-bottom:10px"></div><div style="height:13px;width:40%;background:var(--bdr,#e2e8f0);border-radius:6px"></div></div></div>`).join("")}</div>`;
+
+        let vModal = document.getElementById("tescaVideoModal");
+        if (!vModal) {
+          vModal = document.createElement("div");
+          vModal.id = "tescaVideoModal";
+          vModal.style.cssText = "display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);backdrop-filter:blur(6px);z-index:9999;align-items:center;justify-content:center;padding:20px";
+          vModal.innerHTML = `<div style="background:#0f172a;border:1px solid #334155;border-radius:18px;max-width:860px;width:100%;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.7)"><div style="position:relative;padding-top:56.25%;background:#000"><iframe id="tescaYtFrame" src="" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe></div><div style="padding:14px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;color:#fff"><div id="tescaVmTitle" style="font-weight:700;font-size:1rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></div><div style="display:flex;gap:10px;flex-shrink:0"><a id="tescaVmExt" href="#" target="_blank" rel="noopener" style="background:#ff0000;color:#fff;text-decoration:none;padding:7px 14px;border-radius:999px;font-size:.82rem;font-weight:700">Open on YouTube</a><button type="button" id="tescaVmClose" style="background:#334155;color:#fff;border:none;padding:7px 16px;border-radius:999px;font-size:.82rem;font-weight:700;cursor:pointer">Close</button></div></div></div>`;
+          document.body.appendChild(vModal);
+          const closeModal = () => { vModal.style.display = "none"; document.getElementById("tescaYtFrame").src = ""; };
+          vModal.addEventListener("click", e => { if (e.target === vModal) closeModal(); });
+          document.getElementById("tescaVmClose").addEventListener("click", closeModal);
+          document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
+        }
+
+        fetch("/api/videos?q=" + encodeURIComponent(q))
           .then(r => r.json())
-          .then(d => {
-            const pages = Object.values((d && d.query && d.query.pages) || {});
-            const header = `<div style="display:flex;justify-content:space-between;align-items:center;background:var(--card,#fff);border:1px solid var(--bdr,#dadce0);border-radius:14px;padding:12px 18px;margin-bottom:16px"><span style="font-size:.95rem;font-weight:700">&#127909; Video Results</span><a href="${ytSearch}" target="_blank" rel="noopener" style="background:#ff0000;color:#fff;text-decoration:none;padding:7px 14px;border-radius:999px;font-size:.82rem;font-weight:700">Search on YouTube &rarr;</a></div>`;
-            if (!pages.length) {
-              videoBox.innerHTML = header + `<p>No direct Wikimedia videos found for "${q}". Click <strong>Search on YouTube</strong> above!</p>`;
+          .then(data => {
+            const vids = (data && data.videos) || [];
+            if (!vids.length) {
+              videoBox.innerHTML = `<div style="background:var(--card,#fff);border:1px solid var(--bdr,#dadce0);border-radius:14px;padding:18px 20px"><p style="margin-bottom:12px">No inline video previews available for "${q}".</p><a href="${ytSearch}" target="_blank" rel="noopener" style="display:inline-block;background:#ff0000;color:#fff;text-decoration:none;padding:8px 16px;border-radius:999px;font-size:.85rem;font-weight:700">Watch on YouTube &rarr;</a></div>`;
               return;
             }
-            const cards = pages.map(p => {
-              const info = (p.videoinfo && p.videoinfo[0]) || (p.imageinfo && p.imageinfo[0]) || {};
-              const title = p.title.replace(/^File:/i, "").replace(/\.[^.]+$/, "");
-              const thumb = info.thumburl || "";
-              const vidUrl = info.url || ("https://commons.wikimedia.org/wiki/" + encodeURIComponent(p.title));
-              const dur = info.duration ? Math.floor(info.duration / 60) + ":" + String(Math.round(info.duration % 60)).padStart(2, "0") : "Video";
-              return `<div style="background:var(--card,#fff);border:1px solid var(--bdr,#dadce0);border-radius:14px;overflow:hidden;margin-bottom:16px">${thumb ? `<div style="position:relative;background:#000"><video src="${vidUrl}" poster="${thumb}" controls preload="none" style="width:100%;max-height:360px;display:block"></video><span style="position:relative;float:right;margin:-28px 10px 0 0;background:rgba(0,0,0,.8);color:#fff;padding:2px 8px;border-radius:6px;font-size:.75rem;font-weight:700">${dur}</span></div>` : ""}<div style="padding:12px 16px"><a href="${vidUrl}" target="_blank" rel="noopener" style="font-size:1.05rem;font-weight:700;color:var(--acc,#1a73e8);text-decoration:none">${title}</a></div></div>`;
-            }).join("");
-            videoBox.innerHTML = header + cards;
+            videoBox.innerHTML = vids.map(v => `
+              <div class="tesca-vid-row" data-vid="${v.id}" data-title="${v.title.replace(/"/g, "&quot;")}" data-url="${v.url}" style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;padding:12px;margin-bottom:12px;border-radius:14px;background:var(--card,#fff);border:1px solid var(--bdr,#dadce0);cursor:pointer;transition:box-shadow .15s,transform .15s" onmouseover="this.style.boxShadow='0 4px 16px rgba(0,0,0,.1)';this.style.transform='translateY(-1px)'" onmouseout="this.style.boxShadow='none';this.style.transform='none'">
+                <div style="position:relative;width:220px;max-width:100%;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#000;flex-shrink:0">
+                  <img src="${v.thumb}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block">
+                  <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.18)">
+                    <div style="width:38px;height:38px;border-radius:50%;background:rgba(0,0,0,.72);color:#fff;display:flex;align-items:center;justify-content:center;font-size:.95rem;padding-left:2px">&#9654;</div>
+                  </div>
+                  <span style="position:absolute;bottom:6px;right:6px;background:rgba(0,0,0,.85);color:#fff;padding:2px 6px;border-radius:5px;font-size:.74rem;font-weight:700">${v.duration}</span>
+                </div>
+                <div style="flex:1;min-width:200px">
+                  <div style="font-size:.76rem;color:var(--sub,#5f6368);margin-bottom:4px;display:flex;align-items:center;gap:6px">
+                    <span style="color:#ff0000;font-weight:800">&#9654; YouTube</span> &bull; <span>${v.channel}</span>${v.published ? ` &bull; <span>${v.published}</span>` : ""}
+                  </div>
+                  <div style="font-size:1.12rem;font-weight:700;color:var(--acc,#1a0dab);line-height:1.35;margin-bottom:6px">${v.title}</div>
+                  ${v.snippet ? `<div style="font-size:.86rem;color:var(--sub,#4d5156);line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${v.snippet}</div>` : ""}
+                </div>
+              </div>
+            `).join("");
+
+            videoBox.querySelectorAll(".tesca-vid-row").forEach(row => {
+              row.addEventListener("click", () => {
+                document.getElementById("tescaYtFrame").src = "https://https://youtube-nocookie.com" + row.dataset.vid + "?autoplay=1";
+                document.getElementById("tescaVmTitle").textContent = row.dataset.title;
+                document.getElementById("tescaVmExt").href = row.dataset.url;
+                vModal.style.display = "flex";
+              });
+            });
           }).catch(() => { videoBox.innerHTML = "<p>Could not load videos.</p>"; });
       }
     });
