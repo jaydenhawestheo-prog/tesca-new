@@ -150,10 +150,10 @@ async function runZeroClick(q, out) {
     card.innerHTML = `<strong>Checking weather for ${esc(city)}...</strong>`;
     out.prepend(card);
     try {
-      const geo = await fetch(`https://open-meteo.com{encodeURIComponent(city)}&count=1`).then(r => r.json());
+      const geo = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1`).then(r => r.json());
       const loc = geo.results && geo.results[0];
       if (loc) {
-        const w = await fetch(`https://open-meteo.com{loc.latitude}&longitude=${loc.longitude}&current=temperature_2m,relative_humidity_2m,wind_speed_10m`).then(r => r.json());
+        const w = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${loc.latitude}&longitude=${loc.longitude}&current=temperature_2m,relative_humidity_2m,wind_speed_10m`).then(r => r.json());
         const c = w.current;
         card.innerHTML = `<div style="font-size:.75rem;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--acc)">Live Weather &bull; ${esc(loc.name)}, ${esc(loc.country || "")}</div><div style="font-size:2.1rem;font-weight:800;margin:4px 0">${c.temperature_2m}&deg;C</div><div style="font-size:.88rem;color:var(--sub)">Humidity: ${c.relative_humidity_2m}% &bull; Wind: ${c.wind_speed_10m} km/h</div>`;
       } else { card.remove(); }
@@ -170,7 +170,7 @@ async function runZeroClick(q, out) {
     card.innerHTML = `<strong>Defining "${esc(word)}"...</strong>`;
     out.prepend(card);
     try {
-      const res = await fetch(`https://dictionaryapi.dev{encodeURIComponent(word)}`).then(r => r.json());
+      const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`).then(r => r.json());
       const entry = Array.isArray(res) ? res[0] : null;
       if (entry && entry.meanings && entry.meanings) {
         const m = entry.meanings[0];
@@ -223,10 +223,10 @@ document.addEventListener("submit", e => {
   if (!input) return;
   const val = input.value.trim();
   const bangs = {
-    "!yt ": "https://youtube.com",
-    "!gh ": "https://github.com",
-    "!w ":  "https://wikipedia.org",
-    "!g ":  "https://google.com"
+    "!yt ": "https://www.youtube.com/results?search_query=",
+    "!gh ": "https://github.com/search?q=",
+    "!w ":  "https://en.wikipedia.org/w/index.php?search=",
+    "!g ":  "https://www.google.com/search?q="
   };
   for (const [prefix, url] of Object.entries(bangs)) {
     if (val.toLowerCase().startsWith(prefix)) {

@@ -129,7 +129,7 @@ window.addEventListener("beforeinstallprompt", e => {
 });
 </script>"""
             html = html.replace("</head>", pwa_snippet + """
-""" + "\n</html>", 1) if "</head>" in html else (html + pwa_snippet)
+\n</head>""", 1) if "</head>" in html else (html + pwa_snippet)
             response.set_data(html)
     return response
 
@@ -207,7 +207,7 @@ def casual_chat():
             return {"type": "meme", "title": title, "text": desc}
     if any(w in q for w in ("meme", "memes", "funny")):
         try:
-            req = urllib.request.Request("https://meme-api.com", headers={"User-Agent": "TescaSearch/1.0"})
+            req = urllib.request.Request("https://meme-api.com/gimme", headers={"User-Agent": "TescaSearch/1.0"})
             with urllib.request.urlopen(req, timeout=4) as resp:
                 data = json.load(resp)
             if not data.get("nsfw") and data.get("url"):
