@@ -1,4 +1,4 @@
-﻿import json
+import json
 import os
 import random
 import urllib.request
@@ -332,10 +332,49 @@ if __name__ == '__main__':
     app.run(host="127.0.0.1", port=int(os.environ.get("PORT", 5001)))
 
 
+import re, urllib.parse
 
-
-
-
-
-
-
+@app.route("/api/videos")
+def api_videos():
+    q = request.args.get("q", "").strip()
+    if not q:
+        return jsonify({"videos": []})
+    try:
+        url = "https://www.youtube.com/results?search_query=" + urllib.parse.quote(q)
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0", "Accept-Language": "en-US,en;q=0.9"})
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            html = resp.read().decode("utf-8", errors="ignore")
+        m = re.search(rrvar ytInitialData = ({.*?});</script>", html)
+        if not m:
+            return jsonify({"videos": []})
+        data = json.loads(m.group(1))
+        sections = data.get("contents", {}).get("twoColumnSearchResultsRenderer", {}).get("primaryContents", {}).get("sectionListRenderer", {}).get("contents", [])
+        videos = []
+        for sec in sections:
+            for item in sec.get("itemSectionRenderer", {}).get("contents", []):
+                vr = item.get("videoRenderer")
+                if not vr or not vr.get("videoId"):
+                    continue
+                vid = vr["videoId"]
+                title = "".join(r.get("text", "") for r in vr.get("title", {}).get("runs", []))
+                channel = "".join(r.get("text", "") for r in vr.get("ownerText", {}).get("runs", []))
+                dur = vr.get("lengthText", {}).get("simpleText", "")
+                pub = vr.get("publishedTimeText", {}).get("simpleText", "")
+                snip = "".join(r.get("text", "") for r in vr.get("detailedMetadataSnippets", [{}])[0].get("snippetText", {}).get("runs", [])) if vr.get("detailedMetadataSnippets") else ""
+                videos.append({
+                    "id": vid,
+                    "title": title,
+                    "channel": channel or "YouTube",
+                    "duration": dur or "Video",
+                    "published": pub,
+                    "snippet": snip,
+                    "thumb": f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg",
+                    "url": f"https://www.youtube.com/watch?v={vid}"
+                })
+                if len(videos) >= 10:
+                    break
+            if len(videos) >= 10:
+                break
+        return jsonify({"videos": videos})
+    except Exception:
+        return jsonify({"videos": []})
