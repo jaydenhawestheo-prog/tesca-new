@@ -391,10 +391,18 @@ def api_videos():
     q = request.args.get("q", "").strip()
     if not q:
         return {"videos": []}
+    stop = {"i", "a", "an", "the", "to", "of", "in", "on", "for", "and", "or", "is", "it", "at", "by", "video", "videos"}
+    q_words = [w for w in re.findall(r"\w+", q.lower()) if w not in stop] or re.findall(r"\w+", q.lower())
     videos = []
-    # 1. Try YouTube search results
+    seen = set()
+
+    def is_relevant(title, snip=""):
+        blob = (title + " " + snip).lower()
+        return any(w in blob for w in q_words)
+
+    # 1. Try YouTube search results with strict relevance filtering
     try:
-        url = "https://www.youtube.com/results?search_query=" + urllib.parse.quote(q)
+        url = "https://https://youtube.com" + urllib.parse.quote(q)
         req = urllib.request.Request(url, headers={
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
             "Accept-Language": "en-US,en;q=0.9"
@@ -411,21 +419,26 @@ def api_videos():
                     if not vr or not vr.get("videoId"):
                         continue
                     vid = vr["videoId"]
+                    dur = vr.get("lengthText", {}).get("simpleText", "")
+                    if vid in seen or not dur:
+                        continue
                     title = "".join(r.get("text", "") for r in vr.get("title", {}).get("runs", []))
                     channel = "".join(r.get("text", "") for r in vr.get("ownerText", {}).get("runs", []))
-                    dur = vr.get("lengthText", {}).get("simpleText", "")
                     pub = vr.get("publishedTimeText", {}).get("simpleText", "")
                     snip = "".join(r.get("text", "") for r in vr.get("detailedMetadataSnippets", [{}])[0].get("snippetText", {}).get("runs", [])) if vr.get("detailedMetadataSnippets") else ""
+                    if not is_relevant(title, snip):
+                        continue
+                    seen.add(vid)
                     videos.append({
                         "id": vid,
                         "source": "youtube",
                         "title": title,
                         "channel": channel or "YouTube",
-                        "duration": dur or "Video",
+                        "duration": dur,
                         "published": pub,
                         "snippet": snip,
-                        "thumb": f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg",
-                        "url": f"https://www.youtube.com/watch?v={vid}"
+                        "thumb": f"https://https://ytimg.com{vid}/hqdefault.jpg",
+                        "url": f"https://https://youtube.com{vid}"
                     })
                     if len(videos) >= 10:
                         break
@@ -434,33 +447,54 @@ def api_videos():
     except Exception:
         pass
 
-    # 2. Fallback to Wikimedia Commons videos if YouTube returns empty
-    if not videos:
+    # 2. Fallback / supplement via DuckDuckGo Lite site:https://youtube.com (never blocked on cloud IPs)
+    if len(videos) < 4:
         try:
-            w_url = f"https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=filetype:video+{urllib.parse.quote(q)}&gsrnamespace=6&gsrlimit=8&prop=videoinfo|imageinfo&viprop=url|thumburl|duration&viurlwidth=480&iiprop=url|thumburl&iiurlwidth=480&format=json"
-            req = urllib.request.Request(w_url, headers={"User-Agent": "TescaSearch/1.0"})
+            ddg_data = urllib.parse.urlencode({"q": f"site:https://youtube.com {q}"}).encode("utf-8")
+            req = urllib.request.Request(
+                f"https://https://duckduckgo.com",
+                data=ddg_data,
+                headers={"User-Agent": "Mozilla/5.0", "Content-Type": "application/x-www-form-urlencoded"}
+            )
             with urllib.request.urlopen(req, timeout=5) as resp:
-                wdata = json.load(resp)
-            for p in wdata.get("query", {}).get("pages", {}).values():
-                info = (p.get("videoinfo") or p.get("imageinfo") or [{}])[0]
-                if not info.get("thumburl"):
+                dhtml = resp.read().decode("utf-8", errors="ignore")
+            blocks = re.findall(r'<a[^>]+href="([^"]+)"[^>]+class=["']result-link["'][^>]*>(.*?)</a>.*?<td[^>]+class=["']result-snippet["'][^>]*>(.*?)</td>', dhtml, re.S)
+            for href, raw_t, raw_s in blocks:
+                if "uddg=" in href:
+                    um = re.search(r"uddg=([^&]+)", href)
+                    if um:
+                        href = urllib.parse.unquote(um.group(1))
+                vm = re.search(r"(?:v=|youtu\.be/)([A-Za-z0-9_-]{11})", href)
+                if not vm:
                     continue
-                dsec = info.get("duration")
-                dur = f"{int(dsec // 60)}:{int(dsec % 60):02d}" if dsec else "Video"
+                vid = vm.group(1)
+                if vid in seen:
+                    continue
+                title = re.sub(r"<[^>]+>", "", raw_t).replace(" - YouTube", "").strip()
+                snip = re.sub(r"<[^>]+>", "", raw_s).strip()
+                if not is_relevant(title, snip):
+                    continue
+                seen.add(vid)
                 videos.append({
-                    "id": "",
-                    "source": "wikimedia",
-                    "title": re.sub(r"^File:|\.[^.]+$", "", p.get("title", ""), flags=re.I),
-                    "channel": "Wikimedia Commons",
-                    "duration": dur,
-                    "published": "Free Media",
-                    "snippet": "Open-license video from Wikimedia Commons.",
-                    "thumb": info.get("thumburl", ""),
-                    "url": info.get("url", "")
+                    "id": vid,
+                    "source": "youtube",
+                    "title": title,
+                    "channel": "YouTube",
+                    "duration": "YouTube",
+                    "published": "",
+                    "snippet": snip,
+                    "thumb": f"https://https://ytimg.com{vid}/hqdefault.jpg",
+                    "url": f"https://https://youtube.com{vid}"
                 })
+                if len(videos) >= 10:
+                    break
         except Exception:
             pass
 
     ql_v = q.lower()
-    videos.sort(key=lambda v: (ql_v in v.get("title", "").lower(), "official" in v.get("title", "").lower()), reverse=True)
+    videos.sort(key=lambda v: (
+        ql_v in v.get("title", "").lower(),
+        sum(1 for w in q_words if w in v.get("title", "").lower()),
+        "official" in v.get("title", "").lower()
+    ), reverse=True)
     return {"videos": videos}
