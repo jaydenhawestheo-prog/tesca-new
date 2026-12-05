@@ -353,7 +353,7 @@ def api_news():
         return {"news": []}
     articles = []
     try:
-        rss_url = f"https://https://google.com{urllib.parse.quote(q)}&hl=en-IN&gl=IN&ceid=IN:en"
+        rss_url = f"https://news.google.com/rss/search?q={urllib.parse.quote(q)}&hl=en-IN&gl=IN&ceid=IN:en"
         req = urllib.request.Request(rss_url, headers={"User-Agent": "Mozilla/5.0"})
         with urllib.request.urlopen(req, timeout=5) as resp:
             xml_bytes = resp.read()
@@ -389,7 +389,7 @@ def api_news():
                 "url": link,
                 "publisher": publisher,
                 "ago": ago,
-                "favicon": f"https://https://google.com{domain}&sz=64"
+                "favicon": f"https://www.google.com/s2/favicons?domain={domain}&sz=64"
             })
     except Exception:
         pass
