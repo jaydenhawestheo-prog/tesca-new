@@ -357,13 +357,13 @@ def api_ai():
     # 1. Conversational & Identity Intents
     if ql in ("hi", "hello", "hey", "hiya", "yo", "sup", "good morning", "good evening"):
         return {
-            "answer": "Hey there! I'm **TEFA**, your AI Copilot inside **Tesca Search**. Ask me to explain any topic, summarize news, solve math, or explore the web!",
+            "answer": "Hey there! I'm **TEFA**, your AI inside **Tesca Search**. Ask me to explain any topic, summarize news, solve math, or explore the web!",
             "sources": [],
             "followups": ["Who created Tesca?", "Latest tech news", "Explain quantum computing simply"]
         }
     if any(p in ql for p in ("your name", "who are you", "what are you", "what is tefa")):
         return {
-            "answer": "I'm **TEFA**, the AI assistant and search copilot built into **Tesca** by **Jayden Hawes**. I combine live web search, Wikipedia knowledge, and instant tools to answer your questions!",
+            "answer": "I'm **TEFA**, the AI assistant built into **Tesca** by **Jayden Hawes**. I combine live web search, Wikipedia knowledge, and instant tools to answer your questions!",
             "sources": [],
             "followups": ["What can TEFA do?", "Tell me a fun space fact", "What is today's date?"]
         }
