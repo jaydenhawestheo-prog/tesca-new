@@ -341,6 +341,49 @@ if __name__ == '__main__':
 
 import re, urllib.parse
 
+
+@app.route("/api/web")
+def api_web():
+    q = request.args.get("q", "").strip()
+    if not q:
+        return {"results": []}
+    results = []
+    try:
+        data = urllib.parse.urlencode({"q": q}).encode("utf-8")
+        req = urllib.request.Request(
+            "https://https://duckduckgo.com",
+            data=data,
+            headers={
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+                "Content-Type": "application/x-www-form-urlencoded"
+            }
+        )
+        with urllib.request.urlopen(req, timeout=6) as resp:
+            html = resp.read().decode("utf-8", errors="ignore")
+        blocks = re.findall(r'<a[^>]+class="result__a"[^>]+href="([^"]+)"[^>]*>(.*?)</a>.*?<a[^>]+class="result__snippet"[^>]*>(.*?)</a>', html, re.S)
+        for href, raw_t, raw_s in blocks:
+            if "uddg=" in href:
+                m = re.search(r"uddg=([^&]+)", href)
+                if m:
+                    href = urllib.parse.unquote(m.group(1))
+            if not href.startswith("http") or "duckduckgo.com" in href:
+                continue
+            title = re.sub(r"<[^>]+>", "", raw_t).strip()
+            snippet = re.sub(r"<[^>]+>", "", raw_s).strip()
+            domain = urllib.parse.urlparse(href).netloc.replace("www.", "")
+            results.append({
+                "title": title,
+                "url": href,
+                "domain": domain,
+                "favicon": f"https://https://google.com{domain}&sz=64",
+                "snippet": snippet
+            })
+            if len(results) >= 8:
+                break
+    except Exception:
+        pass
+    return {"results": results}
+
 @app.route("/api/videos")
 def api_videos():
     q = request.args.get("q", "").strip()

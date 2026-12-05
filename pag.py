@@ -76,9 +76,10 @@ if(["hi","hello","hey","hiya","how are you","who are you"].includes(ql)){
   greetHtml=`<div style="background:linear-gradient(135deg,rgba(0,68,204,.1),rgba(20,184,166,.12));border:1.5px solid var(--cyan);border-radius:16px;padding:20px 22px;margin-bottom:20px"><div style="font-size:.78rem;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--acc);margin-bottom:6px">Tesca Assistant</div><h3 style="margin-bottom:6px">Hi I'm Tesca</h3><p style="line-height:1.55">Ask me about any topic and feel free to play the built-in <a href="/game" style="color:var(--acc);font-weight:700">Tesca Space</a> game!</p></div>`;
 }
 try{
-const [r,spR]=await Promise.all([
-  fetch(WIKI+"/w/api.php?action=query&list=search&srlimit=8&srprop=snippet&format=json&origin=*&srsearch="+encodeURIComponent(q)),
-  fetch(WIKI+"/w/api.php?action=query&list=search&srinfo=suggestion&srlimit=1&format=json&origin=*&srsearch="+encodeURIComponent(q))
+const [r,spR,webR]=await Promise.all([
+  fetch(WIKI+"/w/api.php?action=query&list=search&srlimit=5&srprop=snippet&format=json&origin=*&srsearch="+encodeURIComponent(q)),
+  fetch(WIKI+"/w/api.php?action=query&list=search&srinfo=suggestion&srlimit=1&format=json&origin=*&srsearch="+encodeURIComponent(q)),
+  fetch("/api/web?q="+encodeURIComponent(q)).then(res=>res.ok?res.json():{results:[]}).catch(()=>({results:[]}))
 ]);
 let didYouMeanHtml="";
 try{
@@ -91,7 +92,7 @@ try{
 const d=await r.json(),sr=(d&&d.query&&d.query.search)||[],titles=sr.map(x=>x.title),urls=titles.map(t=>WIKI+"/wiki/"+encodeURIComponent(t.replace(/ /g,"_")));
 if(!titles.length){out.innerHTML=(didYouMeanHtml+greetHtml)||"<p>No articles found for <strong>"+esc(q)+"</strong>.</p>";return;}
 if(lucky&&urls.at(0)){location.href=urls.at(0);return;}
-const cKey="tesca-cache-v8-"+q.toLowerCase();
+const cKey="tesca-cache-v9-"+q.toLowerCase();
 const cached=localStorage.getItem(cKey);
 if(cached){out.innerHTML=cached;return;}
 out.innerHTML=[1,2,3].map(()=>'<div class="item"><div class="skel" style="width:92px;height:92px;flex-shrink:0"></div><div style="flex:1"><div class="skel" style="height:20px;width:55%;margin-bottom:10px"></div><div class="skel" style="height:14px;width:90%;margin-bottom:8px"></div><div class="skel" style="height:14px;width:75%"></div></div></div>').join("");
@@ -106,6 +107,26 @@ try{
   }
 }catch(e){}
 out.innerHTML=didYouMeanHtml+greetHtml;
+const webHits=(webR&&webR.results)||[];
+const validWiki=summaries.filter(x=>x&&x.extract);
+if(webHits.length||validWiki.length){
+  const sources=[
+    ...webHits.slice(0,3).map(w=>({title:w.title,url:w.url,domain:w.domain,text:w.snippet})),
+    ...validWiki.slice(0,2).map(w=>({title:w.title,url:(w.content_urls&&w.content_urls.desktop&&w.content_urls.desktop.page)||WIKI+"/wiki/"+encodeURIComponent(w.title),domain:"wikipedia.org",text:w.extract.split(". ")[0]+"."}))
+  ].slice(0,4);
+  const bullets=sources.filter(x=>x.text).map((x,idx)=>`<li style="margin-bottom:6px">${esc(x.text)} <a href="${esc(x.url)}" target="_blank" rel="noopener" style="display:inline-block;background:var(--acc);color:#fff;font-size:.7rem;font-weight:800;padding:1px 6px;border-radius:999px;text-decoration:none;vertical-align:middle">[${idx+1}] ${esc(x.domain)}</a></li>`).join("");
+  if(bullets){
+    const aiCard=document.createElement("div");
+    aiCard.style.cssText="background:linear-gradient(135deg,rgba(0,68,204,.07),rgba(20,184,166,.11));border:1.5px solid var(--cyan);border-radius:16px;padding:18px 20px;margin-bottom:20px;box-shadow:var(--sh)";
+    aiCard.innerHTML=`<div style="display:flex;align-items:center;gap:8px;font-size:.76rem;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--acc);margin-bottom:10px">&#10024; Tesca AI Overview &bull; Cited Synthesis</div><ul style="margin:0 0 0 18px;padding:0;line-height:1.55;font-size:.95rem">${bullets}</ul>`;
+    out.appendChild(aiCard);
+  }
+}
+webHits.forEach(w=>{
+  const el=document.createElement("div");el.className="item";
+  el.innerHTML=`<div style="width:100%"><div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><img src="${esc(w.favicon)}" alt="" style="width:18px;height:18px;border-radius:4px" onerror="this.style.display='none'"><span style="font-size:.8rem;color:var(--sub);font-weight:600">${esc(w.domain)}</span></div><a href="${esc(w.url)}" target="_blank" rel="noopener" class="r-title">${esc(w.title)}</a><p style="margin-top:4px">${esc(w.snippet)}</p></div>`;
+  out.appendChild(el);
+});
 summaries.forEach((info,i)=>{
 if(!info)return;
 const t=titles[i],el=document.createElement("div");el.className="item";
