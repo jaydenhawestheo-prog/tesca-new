@@ -360,7 +360,9 @@ def api_web():
         )
         with urllib.request.urlopen(req, timeout=6) as resp:
             html = resp.read().decode("utf-8", errors="ignore")
-        blocks = re.findall(r'<a[^>]+class="result__a"[^>]+href="([^"]+)"[^>]*>(.*?)</a>.*?<a[^>]+class="result__snippet"[^>]*>(.*?)</a>', html, re.S)
+        blocks = re.findall(r'<a[^>]+href="([^"]+)"[^>]+class=["\']result-link["\'][^>]*>(.*?)</a>.*?<td[^>]+class=["\']result-snippet["\'][^>]*>(.*?)</td>', html, re.S)
+        if not blocks:
+            blocks = re.findall(r'<a[^>]+class=["\']result-link["\'][^>]+href="([^"]+)"[^>]*>(.*?)</a>.*?<td[^>]+class=["\']result-snippet["\'][^>]*>(.*?)</td>', html, re.S)
         for href, raw_t, raw_s in blocks:
             if "uddg=" in href:
                 m = re.search(r"uddg=([^&]+)", href)
