@@ -342,6 +342,59 @@ if __name__ == '__main__':
 import re, urllib.parse
 
 
+import xml.etree.ElementTree as ET
+from email.utils import parsedate_to_datetime
+from datetime import datetime, timezone
+
+@app.route("/api/news")
+def api_news():
+    q = request.args.get("q", "").strip()
+    if not q:
+        return {"news": []}
+    articles = []
+    try:
+        rss_url = f"https://https://google.com{urllib.parse.quote(q)}&hl=en-IN&gl=IN&ceid=IN:en"
+        req = urllib.request.Request(rss_url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            xml_bytes = resp.read()
+        root = ET.fromstring(xml_bytes)
+        now = datetime.now(timezone.utc)
+        for item in root.findall(".//item")[:12]:
+            raw_title = (item.findtext("title") or "").strip()
+            link = (item.findtext("link") or "").strip()
+            pub_date = (item.findtext("pubDate") or "").strip()
+            source_el = item.find("source")
+            publisher = source_el.text.strip() if (source_el is not None and source_el.text) else "News"
+            if " - " in raw_title and publisher == "News":
+                parts = raw_title.rsplit(" - ", 1)
+                raw_title, publisher = parts[0], parts[1]
+            elif raw_title.endswith(" - " + publisher):
+                raw_title = raw_title[:-(len(publisher) + 3)]
+            ago = ""
+            if pub_date:
+                try:
+                    dt = parsedate_to_datetime(pub_date)
+                    mins = max(1, int((now - dt).total_seconds() // 60))
+                    if mins < 60:
+                        ago = f"{mins}m ago"
+                    elif mins < 1440:
+                        ago = f"{mins // 60}h ago"
+                    else:
+                        ago = f"{mins // 1440}d ago"
+                except Exception:
+                    ago = pub_date[:16]
+            domain = urllib.parse.urlparse(link).netloc.replace("www.", "")
+            articles.append({
+                "title": raw_title,
+                "url": link,
+                "publisher": publisher,
+                "ago": ago,
+                "favicon": f"https://https://google.com{domain}&sz=64"
+            })
+    except Exception:
+        pass
+    return {"news": articles}
+
 @app.route("/api/web")
 def api_web():
     q = request.args.get("q", "").strip()

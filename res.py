@@ -162,6 +162,27 @@ window.addEventListener("beforeinstallprompt", e => {
   imgGrid.style.cssText = "display:none;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px;margin-bottom:24px";
   mainEl.insertBefore(imgGrid, target);
 
+
+  // Google Images-style Lightbox Modal
+  const imgModal = document.createElement("div");
+  imgModal.id = "tescaImgModal";
+  imgModal.style.cssText = "display:none;position:fixed;inset:0;background:rgba(15,23,42,.92);backdrop-filter:blur(8px);z-index:9999;align-items:center;justify-content:center;padding:20px";
+  imgModal.innerHTML = `<div style="background:#1e293b;border:1px solid #334155;border-radius:18px;max-width:900px;width:100%;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.7);color:#fff"><div style="background:#000;display:flex;align-items:center;justify-content:center;max-height:70vh;overflow:hidden"><img id="tescaLbImg" src="" alt="" style="max-width:100%;max-height:70vh;object-fit:contain"></div><div style="padding:14px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px"><div id="tescaLbTitle" style="font-weight:700;font-size:.98rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></div><div style="display:flex;gap:10px;flex-shrink:0"><a id="tescaLbLink" href="#" target="_blank" rel="noopener" style="background:#14b8a6;color:#0f172a;text-decoration:none;padding:7px 14px;border-radius:999px;font-size:.82rem;font-weight:800">Open Full Image</a><button type="button" id="tescaLbClose" style="background:#334155;color:#fff;border:none;padding:7px 16px;border-radius:999px;font-size:.82rem;font-weight:700;cursor:pointer">Close</button></div></div></div>`;
+  document.body.appendChild(imgModal);
+  const closeLb = () => { imgModal.style.display = "none"; };
+  imgModal.addEventListener("click", e => { if (e.target === imgModal) closeLb(); });
+  document.getElementById("tescaLbClose").addEventListener("click", closeLb);
+  imgGrid.addEventListener("click", e => {
+    const a = e.target.closest("a");
+    if (!a) return;
+    e.preventDefault();
+    const img = a.querySelector("img");
+    document.getElementById("tescaLbImg").src = (img && img.src) || a.href;
+    document.getElementById("tescaLbTitle").textContent = a.textContent.trim() || "Tesca Image";
+    document.getElementById("tescaLbLink").href = a.href;
+    imgModal.style.display = "flex";
+  });
+
   const newsBox = document.createElement("div");
   newsBox.id = "tescaNewsBox";
   newsBox.style.cssText = "display:none;margin-bottom:24px";
