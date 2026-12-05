@@ -402,7 +402,7 @@ def api_videos():
 
     # 1. Try YouTube search results with strict relevance filtering
     try:
-        url = "https://https://www.youtube.com/results?search_query=" + urllib.parse.quote(q)
+        url = "https://www.youtube.com/results?search_query=" + urllib.parse.quote(q)
         req = urllib.request.Request(url, headers={
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
             "Accept-Language": "en-US,en;q=0.9"
@@ -437,8 +437,8 @@ def api_videos():
                         "duration": dur,
                         "published": pub,
                         "snippet": snip,
-                        "thumb": f"https://https://i.ytimg.com/vi/{vid}/hqdefault.jpg",
-                        "url": f"https://https://www.youtube.com/watch?v={vid}"
+                        "thumb": f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg",
+                        "url": f"https://www.youtube.com/watch?v={vid}"
                     })
                     if len(videos) >= 10:
                         break
@@ -452,7 +452,7 @@ def api_videos():
         try:
             ddg_data = urllib.parse.urlencode({"q": f"site:youtube.com {q}"}).encode("utf-8")
             req = urllib.request.Request(
-                f"https://https://lite.duckduckgo.com/lite/",
+                f"https://lite.duckduckgo.com/lite/",
                 data=ddg_data,
                 headers={"User-Agent": "Mozilla/5.0", "Content-Type": "application/x-www-form-urlencoded"}
             )
@@ -483,8 +483,8 @@ def api_videos():
                     "duration": "YouTube",
                     "published": "",
                     "snippet": snip,
-                    "thumb": f"https://https://i.ytimg.com/vi/{vid}/hqdefault.jpg",
-                    "url": f"https://https://www.youtube.com/watch?v={vid}"
+                    "thumb": f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg",
+                    "url": f"https://www.youtube.com/watch?v={vid}"
                 })
                 if len(videos) >= 10:
                     break
