@@ -480,10 +480,7 @@ def api_web():
         if not blocks:
             blocks = re.findall(r'<a[^>]+class=["\']result-link["\'][^>]+href="([^"]+)"[^>]*>(.*?)</a>.*?<td[^>]+class=["\']result-snippet["\'][^>]*>(.*?)</td>', html, re.S)
         for href, raw_t, raw_s in blocks:
-            if "uddg=" in href:
-                m = re.search(r"uddg=([^&]+)", href)
-                if m:
-                    href = urllib.parse.unquote(m.group(1))
+            href = urllib.parse.parse_qs(urllib.parse.urlparse(href).query).get("uddg", [href])[0]
             if not href.startswith("http") or "duckduckgo.com" in href:
                 continue
             title = re.sub(r"<[^>]+>", "", raw_t).strip()
