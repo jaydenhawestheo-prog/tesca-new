@@ -351,7 +351,7 @@ def api_web():
     try:
         data = urllib.parse.urlencode({"q": q}).encode("utf-8")
         req = urllib.request.Request(
-            "https://https://lite.duckduckgo.com/lite/",
+            "https://lite.duckduckgo.com/lite/",
             data=data,
             headers={
                 "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
@@ -375,7 +375,7 @@ def api_web():
                 "title": title,
                 "url": href,
                 "domain": domain,
-                "favicon": f"https://https://www.google.com/s2/favicons?domain={domain}&sz=64",
+                "favicon": f"https://www.google.com/s2/favicons?domain={domain}&sz=64",
                 "snippet": snippet
             })
             if len(results) >= 8:
