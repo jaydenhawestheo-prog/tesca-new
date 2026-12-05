@@ -33,7 +33,7 @@ window.addEventListener("beforeinstallprompt", e => {
 });
 </script>
 <!-- TESCA_PWA_HEAD_END --><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>{{q}} - Tesca Wiki</title><style>__STYLE__</style></head><body>
+<title>{{q}} - Tesca Wiki</title><style>__STYLE__</style><style>@keyframes tefaSpin{to{transform:rotate(360deg)}}.tefa-spin{animation:tefaSpin 6s linear infinite;vertical-align:middle}</style></head><body>
 <a href="/"><img src="/dod.png" alt="Tesca Logo" class="corner-logo"></a>
 <header class="navbar"><a href="/" class="brand">Tesca</a><nav class="nav-links"><a href="/">Main Page</a>
 <a href="/game" class="game-btn">Play Tesca Space</a><button type="button" class="theme-btn" onclick="toggleTheme()">Dark Mode</button></nav></header>
@@ -152,9 +152,9 @@ window.addEventListener("beforeinstallprompt", e => {
     { id: "all", label: "All" },
     { id: "images", label: "Images" },
     { id: "news", label: "News" },
-    { id: "videos", label: "Videos" }
+    { id: "videos", label: "Videos" },{ id: "ai", label: "TEFA" }
   ];
-  tabBar.innerHTML = tabs.map((t, i) => `<button type="button" data-tab="${t.id}" style="background:none;border:none;cursor:pointer;padding:4px 2px;font:inherit;color:${i===0?'var(--acc,#1a73e8)':'var(--sub,#5f6368)'};border-bottom:3px solid ${i===0?'var(--acc,#1a73e8)':'transparent'};transition:all .15s">${t.label}</button>`).join("");
+  tabBar.innerHTML = tabs.map((t, i) => `<button type="button" data-tab="${t.id}" style="background:none;border:none;cursor:pointer;padding:4px 2px;font:inherit;color:${i===0?'var(--acc,#1a73e8)':'var(--sub,#5f6368)'};border-bottom:3px solid ${i===0?'var(--acc,#1a73e8)':'transparent'};transition:all .15s">${(t.id==="ai"?`<svg class="tefa-spin" width="22" height="22" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="8" y="8" width="48" height="48" rx="6" stroke="#2563eb" stroke-width="5"/><rect x="21" y="21" width="22" height="22" rx="3" stroke="#38bdf8" stroke-width="4"/><path d="M8 8L21 21M56 8L43 21M8 56L21 43M56 56L43 43" stroke="#14b8a6" stroke-width="4"/></svg> TEFA`:t.label)}</button>`).join("");
   mainEl.insertBefore(tabBar, box);
 
   const imgGrid = document.createElement("div");
@@ -191,7 +191,7 @@ window.addEventListener("beforeinstallprompt", e => {
   const videoBox = document.createElement("div");
   videoBox.id = "tescaVideoBox";
   videoBox.style.cssText = "display:none;margin-bottom:24px";
-  mainEl.insertBefore(videoBox, target);
+  mainEl.insertBefore(videoBox, target);const tefaBox=document.createElement("div");tefaBox.style.display="none";mainEl.insertBefore(tefaBox,target);
 
   // Knowledge Panel (Right-side summary card on wide screens)
   const kpBox = document.createElement("div");
@@ -239,7 +239,7 @@ window.addEventListener("beforeinstallprompt", e => {
       paaBox.style.display = mode === "all" ? "block" : "none";
       imgGrid.style.display = mode === "images" ? "grid" : "none";
       newsBox.style.display = mode === "news" ? "block" : "none";
-      videoBox.style.display = mode === "videos" ? "block" : "none";
+      videoBox.style.display=mode==="videos"?"block":"none";tefaBox.style.display=mode==="ai"?"block":"none";
 
       if (mode === "images" && !imgGrid.dataset.loaded) {
         imgGrid.dataset.loaded = "1";
@@ -292,6 +292,7 @@ window.addEventListener("beforeinstallprompt", e => {
           }).catch(() => { newsBox.innerHTML = "<p>Could not load news.</p>"; });
       }
 
+if(mode==="ai"&&!tefaBox.dataset.ok){tefaBox.dataset.ok=1;tefaBox.innerHTML=`<div style="border:1.5px solid #14b8a6;border-radius:16px;padding:18px;background:rgba(20,184,166,.07)"><div style="font-weight:800;color:#0044cc;margin-bottom:12px"><svg class="tefa-spin" width="22" height="22" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="8" y="8" width="48" height="48" rx="6" stroke="#2563eb" stroke-width="5"/><rect x="21" y="21" width="22" height="22" rx="3" stroke="#38bdf8" stroke-width="4"/><path d="M8 8L21 21M56 8L43 21M8 56L21 43M56 56L43 43" stroke="#14b8a6" stroke-width="4"/></svg> TEFA AI</div><div id="tLog" style="display:flex;flex-direction:column;gap:10px"></div><form id="tFrm" style="display:flex;gap:8px;margin-top:12px"><input id="tInp" placeholder="Ask TEFA..." style="flex:1;padding:10px 14px;border-radius:999px;border:1px solid #cbd5e1"><button style="background:#0044cc;color:#fff;border:0;border-radius:999px;padding:10px 18px;font-weight:700">Ask</button></form></div>`;const log=document.getElementById("tLog"),ask=async p=>{log.innerHTML+=`<div style="align-self:flex-end;background:#0044cc;color:#fff;padding:8px 14px;border-radius:14px">${p}</div>`;const d=await fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({q:p})}).then(x=>x.json());const s=(d.sources||[]).map((x,i)=>`<a href="${x.url}" target="_blank" style="font-size:.75rem;margin-right:6px">[${i+1}] ${x.domain}</a>`).join("");const c=(d.followups||[]).map(f=>`<button type="button" onclick="document.getElementById('tInp').value='${f}';document.getElementById('tFrm').requestSubmit()" style="margin:4px 4px 0 0;border:1px solid #0044cc;background:none;color:#0044cc;border-radius:999px;padding:3px 10px;font-size:.75rem;cursor:pointer">${f}</button>`).join("");log.innerHTML+=`<div style="background:var(--card,#fff);border:1px solid #dadce0;padding:12px;border-radius:14px">${(d.answer||"").replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/\n/g,"<br>")}<div style="margin-top:8px">${s}</div><div>${c}</div></div>`;};document.getElementById("tFrm").onsubmit=e=>{e.preventDefault();const v=tInp.value.trim();if(v){tInp.value="";ask(v);}};ask(q);}
       if (mode === "videos" && !videoBox.dataset.loaded) {
         videoBox.dataset.loaded = "1";
         const ytSearch = "https://www.youtube.com/results?search_query=" + encodeURIComponent(q);

@@ -346,6 +346,95 @@ import xml.etree.ElementTree as ET
 from email.utils import parsedate_to_datetime
 from datetime import datetime, timezone
 
+
+@app.route("/api/ai", methods=["GET", "POST"])
+def api_ai():
+    data = request.get_json(silent=True) or {}
+    q = (data.get("q") or request.args.get("q") or "").strip()
+    if not q:
+        return {"answer": "Hi! I am **TEFA**. Ask me anything!", "sources": [], "followups": []}
+
+    sources = []
+    snippets = []
+
+    try:
+        ddg_data = urllib.parse.urlencode({"q": q}).encode("utf-8")
+        req = urllib.request.Request(
+            f"https://https://duckduckgo.com",
+            data=ddg_data,
+            headers={"User-Agent": "Mozilla/5.0", "Content-Type": "application/x-www-form-urlencoded"}
+        )
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            html = resp.read().decode("utf-8", errors="ignore")
+        blocks = re.findall(r'<a[^>]+href="([^"]+)"[^>]+class=.result-link.[^>]*>(.*?)</a>.*?<td[^>]+class=.result-snippet.[^>]*>(.*?)</td>', html, re.S)
+        for href, raw_t, raw_s in blocks[:4]:
+            if "uddg=" in href:
+                m = re.search(r"uddg=([^&]+)", href)
+                if m:
+                    href = urllib.parse.unquote(m.group(1))
+            if href.startswith("http") and "duckduckgo.com" not in href:
+                domain = urllib.parse.urlparse(href).netloc.replace("www.", "")
+                snip = re.sub(r"<[^>]+>", "", raw_s).strip()
+                if snip:
+                    sources.append({"title": re.sub(r"<[^>]+>", "", raw_t).strip(), "url": href, "domain": domain})
+                    snippets.append(snip)
+    except Exception:
+        pass
+
+    try:
+        w_url = f"https://en.wikipedia.org/w/api.php?action=query&list=search&srlimit=2&format=json&srsearch={urllib.parse.quote(q)}"
+        req = urllib.request.Request(w_url, headers={"User-Agent": "TescaSearch/1.0"})
+        with urllib.request.urlopen(req, timeout=4) as resp:
+            wd = json.load(resp)
+        for hit in wd.get("query", {}).get("search", [])[:2]:
+            clean_snip = re.sub(r"<[^>]+>", "", hit.get("snippet", "")).strip()
+            if clean_snip:
+                title = hit["title"]
+                sources.append({
+                    "title": title,
+                    "url": f"https://en.wikipedia.org/wiki/{urllib.parse.quote(title.replace(' ', '_'))}",
+                    "domain": "wikipedia.org"
+                })
+                snippets.append(clean_snip + ".")
+    except Exception:
+        pass
+
+    groq_key = os.environ.get("GROQ_API_KEY", "").strip()
+    if groq_key and snippets:
+        try:
+            ctx = "\n".join(f"[{i+1}] {x}" for i, x in enumerate(snippets[:5]))
+            payload = json.dumps({
+                "model": "llama-3.1-8b-instant",
+                "messages": [
+                    {"role": "system", "content": "You are TEFA, a helpful AI assistant in Tesca Search. Cite sources as, [2], etc."},
+                    {"role": "user", "content": f"Question: {q}\n\nSources:\n{ctx}"}
+                ],
+                "temperature": 0.4
+            }).encode("utf-8")
+            req = urllib.request.Request(
+                f"https://https://groq.com",
+                data=payload,
+                headers={"Authorization": f"Bearer {groq_key}", "Content-Type": "application/json"}
+            )
+            with urllib.request.urlopen(req, timeout=8) as resp:
+                gdata = json.load(resp)
+            ans = gdata["choices"][0]["message"]["content"].strip()
+            return {"answer": ans, "sources": sources[:5], "followups": [f"Explain {q} simply", f"Latest news on {q}", f"Key facts about {q}"]}
+        except Exception:
+            pass
+
+    if not snippets:
+        ans = f"I searched live sources for **{q}**, but couldn't pull excerpts right now. Try rephrasing or checking the **All** tab!"
+    else:
+        bullets = [f"- {snip} [{i+1}]" for i, snip in enumerate(snippets[:4])]
+        ans = f"Here is what I found for **{q}**:\n\n" + "\n".join(bullets)
+
+    return {
+        "answer": ans,
+        "sources": sources[:4],
+        "followups": [f"Give me key facts about {q}", f"Latest update on {q}?", f"Summarize {q} in 3 points"]
+    }
+
 @app.route("/api/news")
 def api_news():
     q = request.args.get("q", "").strip()
