@@ -447,10 +447,10 @@ def api_videos():
     except Exception:
         pass
 
-    # 2. Fallback / supplement via DuckDuckGo Lite site:https://youtube.com (never blocked on cloud IPs)
+    # 2. Fallback / supplement via DuckDuckGo Lite site:youtube.com
     if len(videos) < 4:
         try:
-            ddg_data = urllib.parse.urlencode({"q": f"site:https://youtube.com {q}"}).encode("utf-8")
+            ddg_data = urllib.parse.urlencode({"q": f"site:youtube.com {q}"}).encode("utf-8")
             req = urllib.request.Request(
                 f"https://https://duckduckgo.com",
                 data=ddg_data,
@@ -458,7 +458,7 @@ def api_videos():
             )
             with urllib.request.urlopen(req, timeout=5) as resp:
                 dhtml = resp.read().decode("utf-8", errors="ignore")
-            blocks = re.findall(r'<a[^>]+href="([^"]+)"[^>]+class=["']result-link["'][^>]*>(.*?)</a>.*?<td[^>]+class=["']result-snippet["'][^>]*>(.*?)</td>', dhtml, re.S)
+            blocks = re.findall(r'<a[^>]+href="([^"]+)"[^>]+class=.result-link.[^>]*>(.*?)</a>.*?<td[^>]+class=.result-snippet.[^>]*>(.*?)</td>', dhtml, re.S)
             for href, raw_t, raw_s in blocks:
                 if "uddg=" in href:
                     um = re.search(r"uddg=([^&]+)", href)
