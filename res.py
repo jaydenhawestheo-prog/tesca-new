@@ -294,7 +294,23 @@ window.addEventListener("beforeinstallprompt", e => {
           .then(data => {
             const vids = (data && data.videos) || [];
             if (!vids.length) {
-              videoBox.innerHTML = `<div style="background:var(--card,#fff);border:1px solid var(--bdr,#dadce0);border-radius:14px;padding:18px 20px"><p style="margin-bottom:12px">No inline video previews available for "${q}".</p><a href="${ytSearch}" target="_blank" rel="noopener" style="display:inline-block;background:#ff0000;color:#fff;text-decoration:none;padding:8px 16px;border-radius:999px;font-size:.85rem;font-weight:700">Watch on YouTube &rarr;</a></div>`;
+              fetch("https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=filetype:video+" + encodeURIComponent(q) + "&gsrnamespace=6&gsrlimit=8&prop=videoinfo|imageinfo&viprop=url|thumburl|duration&viurlwidth=480&iiprop=url|thumburl&iiurlwidth=480&format=json&origin=*")
+                .then(wr => wr.json())
+                .then(wd => {
+                  const pages = Object.values((wd && wd.query && wd.query.pages) || {});
+                  if (!pages.length) {
+                    videoBox.innerHTML = `<div style="background:var(--card,#fff);border:1px solid var(--bdr,#dadce0);border-radius:14px;padding:18px 20px"><p style="margin-bottom:12px">No inline video previews available for "${q}".</p><a href="${ytSearch}" target="_blank" rel="noopener" style="display:inline-block;background:#ff0000;color:#fff;text-decoration:none;padding:8px 16px;border-radius:999px;font-size:.85rem;font-weight:700">Watch on YouTube &rarr;</a></div>`;
+                    return;
+                  }
+                  videoBox.innerHTML = pages.map(p => {
+                    const info = (p.videoinfo && p.videoinfo[0]) || (p.imageinfo && p.imageinfo[0]) || {};
+                    const title = p.title.replace(/^File:/i, "").replace(/\.[^.]+$/, "");
+                    const thumb = info.thumburl || "";
+                    const vidUrl = info.url || "";
+                    const dur = info.duration ? Math.floor(info.duration / 60) + ":" + String(Math.round(info.duration % 60)).padStart(2, "0") : "Video";
+                    return `<a href="${vidUrl}" target="_blank" rel="noopener" style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;padding:12px;margin-bottom:12px;border-radius:14px;background:var(--card,#fff);border:1px solid var(--bdr,#dadce0);text-decoration:none;color:inherit"><div style="position:relative;width:220px;max-width:100%;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#000;flex-shrink:0">${thumb ? `<img src="${thumb}" alt="" style="width:100%;height:100%;object-fit:cover;display:block">` : ""}<span style="position:absolute;bottom:6px;right:6px;background:rgba(0,0,0,.85);color:#fff;padding:2px 6px;border-radius:5px;font-size:.74rem;font-weight:700">${dur}</span></div><div style="flex:1;min-width:200px"><div style="font-size:.76rem;color:var(--sub,#5f6368);margin-bottom:4px">Wikimedia Commons &bull; Archive Video</div><div style="font-size:1.12rem;font-weight:700;color:var(--acc,#1a0dab);line-height:1.35">${title}</div></div></a>`;
+                  }).join("");
+                });
               return;
             }
             videoBox.innerHTML = vids.map(v => `

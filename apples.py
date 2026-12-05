@@ -491,6 +491,36 @@ def api_videos():
         except Exception:
             pass
 
+
+    # 3. Fallback to Wikimedia Commons videos (never blocked on cloud IPs)
+    if len(videos) < 3:
+        try:
+            w_url = f"https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=filetype:video+{urllib.parse.quote(q)}&gsrnamespace=6&gsrlimit=8&prop=videoinfo|imageinfo&viprop=url|thumburl|duration&viurlwidth=480&iiprop=url|thumburl&iiurlwidth=480&format=json"
+            req = urllib.request.Request(w_url, headers={"User-Agent": "TescaSearch/1.0"})
+            with urllib.request.urlopen(req, timeout=5) as resp:
+                wdata = json.load(resp)
+            for p in wdata.get("query", {}).get("pages", {}).values():
+                info = (p.get("videoinfo") or p.get("imageinfo") or [{}])[0]
+                thumb = info.get("thumburl", "")
+                vurl = info.get("url", "")
+                if not thumb or not vurl:
+                    continue
+                dsec = info.get("duration")
+                dur = f"{int(dsec // 60)}:{int(dsec % 60):02d}" if dsec else "Video"
+                videos.append({
+                    "id": "",
+                    "source": "wikimedia",
+                    "title": re.sub(r"^File:|\.[^.]+$", "", p.get("title", ""), flags=re.I),
+                    "channel": "Wikimedia Commons",
+                    "duration": dur,
+                    "published": "Archive Video",
+                    "snippet": "Historical / educational video from Wikimedia Commons.",
+                    "thumb": thumb,
+                    "url": vurl
+                })
+        except Exception:
+            pass
+
     ql_v = q.lower()
     videos.sort(key=lambda v: (
         ql_v in v.get("title", "").lower(),
