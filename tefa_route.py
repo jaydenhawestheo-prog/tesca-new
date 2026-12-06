@@ -1,0 +1,54 @@
+﻿import json, re, urllib.parse, urllib.request
+from datetime import datetime, timezone, timedelta
+from flask import request
+from tefa_data import TEFA_PERSONA_QA, tighten_text
+IST = timezone(timedelta(hours=5, minutes=30))
+def handle_ai():
+    payload = request.get_json(silent=True) or {}
+    q = (payload.get("q") or request.args.get("q") or "").strip()
+    prev_text = (payload.get("context") or request.args.get("context") or "").strip()
+    ql = re.sub(r"[?!.,]+$", "", q.lower()).strip()
+    if not ql:
+        return {"answer": "Hi! I am **TEFA**. Ask me anything!", "sources": [], "followups": []}
+    if ql in ("hi", "hello", "hey", "hiya", "yo", "sup", "good morning", "good evening"):
+        return {"answer": "Hey there! I am **TEFA**, your AI inside **Tesca Search**. Ask me any everyday question, explain a topic, or tighten a summary!", "sources": [], "followups": ["Are you a morning person or a night owl?", "Who made you?", "Explain black holes simply"]}
+    if any(p in ql for p in ("how are you", "how r u", "whats up", "what is up", "how is it going")):
+        return {"answer": "Running at 100% speed and ready to help! What is on your mind today?", "sources": [], "followups": ["What is your go-to comfort food?", "What is today date?", "Tell me a space fact"]}
+    if any(p in ql for p in ("your name", "who are you", "what are you", "what is tefa")):
+        return {"answer": "I am **TEFA**, the AI assistant built into **Tesca** by **Jayden Hawes**!", "sources": [], "followups": ["If you had a superpower, what would you pick?", "What features does Tesca have?"]}
+    if any(p in ql for p in ("who made you", "who created you", "who built you", "who made tesca")):
+        return {"answer": "**TEFA** and **Tesca Search** were created by **Jayden Hawes**!", "sources": [], "followups": ["What is your favorite childhood memory?", "Play Tesca Space"]}
+    if any(p in ql for p in ("date", "dte", "time", "what day is it", "today")):
+        now_ist = datetime.now(IST)
+        return {"answer": f"Today is **{now_ist.strftime('%A, %B %d, %Y')}** ({now_ist.strftime('%I:%M %p')} IST).", "sources": [], "followups": ["Weather in Bengaluru", "Latest tech news"]}
+    for keys, reply in TEFA_PERSONA_QA:
+        if any(k in ql for k in keys):
+            return {"answer": reply, "sources": [], "followups": ["What is your dream trip?", "What is a hidden talent you have?"]}
+    is_shorten = any(p in ql for p in ("shorter", "shorten", "tighten", "tl;dr", "tldr", "too long", "condense", "brief", "in one sentence", "in 2 bullets"))
+    topic_clean = re.sub(r"^(make (the |this |that |it )?(summary )?(shorter|tighter|brief)|shorten( this| it| the summary)?|tighten( this| it)?|tl;?dr|summarize|explain|what is|who is|tell me about|define|give me key facts about)\s*:?\s*", "", ql).strip()
+    if is_shorten and prev_text and not topic_clean:
+        return {"answer": "**Short version:**\n\n" + tighten_text(prev_text, max_bullets=2), "sources": [], "followups": ["Give me more detail"]}
+    topic = topic_clean or q
+    srcs, snips = [], []
+    try:
+        req = urllib.request.Request(f"https://wikipedia.org{urllib.parse.quote(topic)}", headers={"User-Agent": "Tesca/1.0"})
+        hits = json.load(urllib.request.urlopen(req, timeout=4)).get("query", {}).get("search", [])
+        limit = 1 if is_shorten else 3
+        for h in hits[:limit]:
+            t = h["title"]
+            sreq = urllib.request.Request(f"https://wikipedia.org{urllib.parse.quote(t.replace(' ', '_'))}", headers={"User-Agent": "Tesca/1.0"})
+            try:
+                sdata = json.load(urllib.request.urlopen(sreq, timeout=4))
+                ext = (sdata.get("extract") or "").strip()
+                if ext:
+                    if is_shorten:
+                        tight = tighten_text(ext, max_bullets=2)
+                        srcs.append({"title": t, "url": f"https://wikipedia.org{urllib.parse.quote(t.replace(' ', '_'))}", "domain": "wikipedia.org"})
+                        return {"answer": f"**{t} (Short Summary):**\n\n{tight}", "sources": srcs, "followups": [f"Full details on {t}", f"Latest news on {t}"]}
+                    first_two = ". ".join(ext.split(". ")[:2]).rstrip(".") + "."
+                    srcs.append({"title": t, "url": f"https://wikipedia.org{urllib.parse.quote(t.replace(' ', '_'))}", "domain": "wikipedia.org"})
+                    snips.append(f"**{t}:** {first_two}")
+            except Exception: pass
+    except Exception: pass
+    ans = f"Here is what I found for **{q}**:\n\n" + "\n".join(f"- {x} [{i+1}]" for i, x in enumerate(snips)) if snips else f"I couldn't find an exact summary for **{q}** - try checking the **All** or **News** tabs!"
+    return {"answer": ans, "sources": srcs, "followups": [f"Make {topic} shorter", f"Key facts about {topic}", f"Latest news on {topic}"]}

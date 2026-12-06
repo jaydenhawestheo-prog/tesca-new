@@ -347,67 +347,8 @@ from email.utils import parsedate_to_datetime
 from datetime import datetime, timezone
 
 
-@app.route("/api/ai", methods=["GET", "POST"])
-def api_ai():
-    q = ((request.get_json(silent=True) or {}).get("q") or request.args.get("q") or "").strip()
-    ql = re.sub(r"[?!.,]+$", "", q.lower()).strip()
-    if not ql:
-        return {"answer": "Hi! I'm **TEFA**. Ask me anything!", "sources": [], "followups": []}
-
-    # 1. Conversational & Identity Intents
-    if ql in ("hi", "hello", "hey", "hiya", "yo", "sup", "good morning", "good evening"):
-        return {
-            "answer": "Hey there! I'm **TEFA**, your AI inside **Tesca Search**. Ask me to explain any topic, summarize news, solve math, or explore the web!",
-            "sources": [],
-            "followups": ["Who created Tesca?", "Latest tech news", "Explain quantum computing simply"]
-        }
-    if any(p in ql for p in ("your name", "who are you", "what are you", "what is tefa")):
-        return {
-            "answer": "I'm **TEFA**, the AI assistant built into **Tesca** by **Jayden Hawes**. I combine live web search, Wikipedia knowledge, and instant tools to answer your questions!",
-            "sources": [],
-            "followups": ["What can TEFA do?", "Tell me a fun space fact", "What is today's date?"]
-        }
-    if any(p in ql for p in ("who made you", "who created you", "who built you", "who made tesca")):
-        return {
-            "answer": "**TEFA** and **Tesca Search** were built by **Jayden Hawes**!",
-            "sources": [],
-            "followups": ["What features does Tesca have?", "Play Tesca Space"]
-        }
-    if any(p in ql for p in ("date", "time", "what day is it", "today")):
-        now_ist = datetime.now(timezone.utc)
-        return {
-            "answer": f"Today is **{now_ist.strftime('%A, %B %d, %Y')}** (UTC: {now_ist.strftime('%H:%M')}).",
-            "sources": [],
-            "followups": ["Weather in Bengaluru", "Top news today"]
-        }
-
-    # 2. Clean Topic Extraction + Wikipedia Summary Synthesis
-    topic = re.sub(r"^(what is|who is|tell me about|explain|define|summarize|give me key facts about)\s+", "", ql).strip() or q
-    srcs, snips = [], []
-    try:
-        req = urllib.request.Request(f"https://en.wikipedia.org/w/api.php?action=query&list=search&srlimit=3&format=json&srsearch={urllib.parse.quote(topic)}", headers={"User-Agent": "Tesca/1.0"})
-        hits = json.load(urllib.request.urlopen(req, timeout=4)).get("query", {}).get("search", [])
-        for h in hits[:3]:
-            t = h["title"]
-            sreq = urllib.request.Request(f"https://en.wikipedia.org/api/rest_v1/page/summary/{urllib.parse.quote(t.replace(' ', '_'))}", headers={"User-Agent": "Tesca/1.0"})
-            try:
-                sdata = json.load(urllib.request.urlopen(sreq, timeout=4))
-                ext = (sdata.get("extract") or "").strip()
-                if ext:
-                    first_two = ". ".join(ext.split(". ")[:2]).rstrip(".") + "."
-                    srcs.append({"title": t, "url": f"https://en.wikipedia.org/wiki/{urllib.parse.quote(t.replace(' ', '_'))}", "domain": "wikipedia.org"})
-                    snips.append(f"**{t}:** {first_two}")
-            except Exception:
-                pass
-    except Exception:
-        pass
-
-    ans = f"Here is what I found for **{q}**:\n\n" + "\n".join(f"- {x} [{i+1}]" for i, x in enumerate(snips)) if snips else f"I couldn't find an exact summary for **{q}**?try checking the **All** or **News** tabs!"
-    return {
-        "answer": ans,
-        "sources": srcs,
-        "followups": [f"Explain {topic} simply", f"Key facts about {topic}", f"Latest news on {topic}"]
-    }
+from tefa_route import handle_ai
+app.add_url_rule("/api/ai", "api_ai", handle_ai, methods=["GET", "POST"])
 
 @app.route("/api/news")
 def api_news():
