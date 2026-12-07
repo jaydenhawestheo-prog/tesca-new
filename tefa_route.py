@@ -22,6 +22,9 @@ def handle_ai():
         uname = m_name.group(1).strip().title()
         return {"answer": f"That's great to know! What's on your mind today, **{uname}**?", "sources": [], "followups": ["Tell me a space fact", "What is today's date?", "Explain quantum computing simply"]}
 
+    if any(p in ql for p in ("play tesca space", "launch tesca space", "open tesca space", "play space", "play game", "open game")):
+        return {"answer": "Launching **Tesca Space**!", "redirect": "/game", "sources": [], "followups": []}
+
     if ql in ("hi", "hello", "hey", "hiya", "yo", "sup", "good morning", "good evening"):
         return {"answer": "Hey there! I am **TEFA**, your AI inside **Tesca Search**. Ask me any everyday question, explain a topic, or tighten a summary!", "sources": [], "followups": ["Are you a morning person or a night owl?", "Who made you?", "Explain black holes simply"]}
     if any(p in ql for p in ("how are you", "how r u", "whats up", "what is up", "how is it going")):
