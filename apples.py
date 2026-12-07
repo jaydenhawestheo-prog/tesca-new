@@ -292,7 +292,7 @@ def api_local_search():
 
 @app.route('/ping')
 def ping():
-    return 'OK', 200
+    return Response('OK', status=200, mimetype='text/plain')
 
 from datetime import datetime, timezone, timedelta
 
@@ -604,4 +604,5 @@ def api_videos():
 
 if __name__ == '__main__':
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5001)))
+
 
