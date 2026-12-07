@@ -1,8 +1,0 @@
-﻿flask
-gunicorn
-requests
-beautifulsoup4
-
-Pillow
-redis
-
