@@ -17,6 +17,11 @@ def handle_ai():
     ql = re.sub(r"[?!.,]+$", "", q.lower()).strip()
     if not ql:
         return {"answer": "Hi! I am **TEFA**. Ask me anything!", "sources": [], "followups": []}
+    m_name = re.search(r"^(?:hi[,!]?\s+|hello[,!]?\s+|hey[,!]?\s+)?(?:i\s+am|i'm|im|my\s+name\s+is|call\s+me|this\s+is)\s+([a-zA-Z][a-zA-Z0-9 _-]{1,24})$", q.strip(), re.I)
+    if m_name and m_name.group(1).lower() not in ("a", "an", "the", "looking", "asking", "trying", "bored", "tired", "happy", "sad", "here", "back"):
+        uname = m_name.group(1).strip().title()
+        return {"answer": f"That's great to know! What's on your mind today, **{uname}**?", "sources": [], "followups": ["Tell me a space fact", "What is today's date?", "Explain quantum computing simply"]}
+
     if ql in ("hi", "hello", "hey", "hiya", "yo", "sup", "good morning", "good evening"):
         return {"answer": "Hey there! I am **TEFA**, your AI inside **Tesca Search**. Ask me any everyday question, explain a topic, or tighten a summary!", "sources": [], "followups": ["Are you a morning person or a night owl?", "Who made you?", "Explain black holes simply"]}
     if any(p in ql for p in ("how are you", "how r u", "whats up", "what is up", "how is it going")):
