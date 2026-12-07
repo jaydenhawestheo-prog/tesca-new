@@ -1,4 +1,4 @@
-from pag import JS, STYLE
+﻿from pag import JS, STYLE
 
 RESULTS_HTML = r"""<!DOCTYPE html><html lang="en"><head>
 <!-- TESCA_PWA_HEAD_START -->
@@ -98,12 +98,12 @@ window.addEventListener("beforeinstallprompt", e => {
   if (ql === "weather" || ql.startsWith("weather ")) {
     const city = ql.replace(/^weather\s*/, "").trim() || "Bengaluru";
     showCard("Live Weather", `<strong>Checking weather for ${city}...</strong>`);
-    fetch("https://://open-meteo.com/v1/search?count=1&name=" + encodeURIComponent(city))
+    fetch("https://open-meteo.com?count=1&name=" + encodeURIComponent(city))
       .then(r => r.json())
       .then(geo => {
         const loc = geo.results && geo.results.at(0);
         if (!loc) { box.innerHTML = ""; return; }
-        return fetch(`https://://open-meteo.com/v1/forecast?latitude=${loc.latitude}&longitude=${loc.longitude}&current=temperature_2m,relative_humidity_2m,wind_speed_10m`)
+        return fetch(`https://open-meteo.com?latitude=${loc.latitude}&longitude=${loc.longitude}&current=temperature_2m,relative_humidity_2m,wind_speed_10m`)
           .then(r => r.json())
           .then(w => {
             const c = w.current;

@@ -127,7 +127,7 @@ el.innerHTML=`${img}<div><a href="${esc(pageUrl)}" target="_blank" rel="noopener
 el.querySelector("button").setAttribute("data-text",info.extract||"");
 out.appendChild(el);
 });
-localStorage.setItem(cKey,JSON.stringify({ts:Date.now(),html:out.innerHTML}));}catch(e){}
+localStorage.setItem(cKey,JSON.stringify({ts:Date.now(),html:out.innerHTML}));
 }catch(e){out.innerHTML="<p>Search failed. Check your internet connection.</p>";}}
 function safeCalc(expr) {
   const tokens = expr.replace(/\s+/g, "").match(/\d+(?:\.\d+)?|[+\-*/^%()]/g);
