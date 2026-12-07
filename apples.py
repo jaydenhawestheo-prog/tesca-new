@@ -82,7 +82,7 @@ def pwa_manifest():
 
 @app.route("/sw.js")
 def pwa_sw():
-    sw_js = """const CACHE = "tesca-pwa-v4";
+    sw_js = """const CACHE = "tesca-pwa-v5";
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(["/", "/manifest.json", "/icon-192.png", "/icon-512.png"])));
   self.skipWaiting();
