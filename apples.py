@@ -143,6 +143,8 @@ def home():
 @app.route("/search")
 def search():
     q = request.args.get("q", "").strip()
+    if any(k in q.lower() for k in ("play tesca space", "lay tesca space", "launch tesca space", "open tesca space", "play space", "play game")):
+        return redirect(url_for("play_game"))
     if not q:
         return redirect(url_for("home"))
     lucky = bool(request.args.get("lucky"))
