@@ -46,24 +46,55 @@ def handle_ai():
     topic = topic_clean or q
     srcs, snips = [], []
     try:
-        req = urllib.request.Request(f"https://wikipedia.org{urllib.parse.quote(topic)}", headers={"User-Agent": "Tesca/1.0"})
-        hits = json.load(urllib.request.urlopen(req, timeout=4)).get("query", {}).get("search", [])
+        api_url = "https://wikipedia.org" + urllib.parse.quote(topic)
+        req = urllib.request.Request(api_url, headers={"User-Agent": "Mozilla/5.0 (TescaSearch/1.0)"})
+        hits = json.loads(urllib.request.urlopen(req, timeout=5).read().decode("utf-8")).get("query", {}).get("search", [])
         limit = 1 if is_shorten else 3
         for h in hits[:limit]:
             t = h["title"]
-            sreq = urllib.request.Request(f"https://wikipedia.org{urllib.parse.quote(t.replace(' ', '_'))}", headers={"User-Agent": "Tesca/1.0"})
+            sum_url = "https://wikipedia.org" + urllib.parse.quote(t.replace(" ", "_"))
+            sreq = urllib.request.Request(sum_url, headers={"User-Agent": "Mozilla/5.0 (TescaSearch/1.0)"})
             try:
-                sdata = json.load(urllib.request.urlopen(sreq, timeout=4))
+                sdata = json.loads(urllib.request.urlopen(sreq, timeout=5).read().decode("utf-8"))
                 ext = (sdata.get("extract") or "").strip()
                 if ext:
+                    wiki_link = "https://wikipedia.org" + urllib.parse.quote(t.replace(" ", "_"))
                     if is_shorten:
                         tight = tighten_text(ext, max_bullets=2)
-                        srcs.append({"title": t, "url": f"https://wikipedia.org{urllib.parse.quote(t.replace(' ', '_'))}", "domain": "wikipedia.org"})
+                        srcs.append({"title": t, "url": wiki_link, "domain": "wikipedia.org"})
                         return {"answer": f"**{t} (Short Summary):**\n\n{tight}", "sources": srcs, "followups": [f"Full details on {t}", f"Latest news on {t}"]}
                     first_two = ". ".join(ext.split(". ")[:2]).rstrip(".") + "."
-                    srcs.append({"title": t, "url": f"https://wikipedia.org{urllib.parse.quote(t.replace(' ', '_'))}", "domain": "wikipedia.org"})
+                    srcs.append({"title": t, "url": wiki_link, "domain": "wikipedia.org"})
                     snips.append(f"**{t}:** {first_two}")
-            except Exception: pass
-    except Exception: pass
-    ans = f"Here is what I found for **{q}**:\n\n" + "\n".join(f"- {x} [{i+1}]" for i, x in enumerate(snips)) if snips else f"I couldn't find an exact summary for **{q}** - try checking the **All** or **News** tabs!"
-    return {"answer": ans, "sources": srcs, "followups": [f"Make {topic} shorter", f"Key facts about {topic}", f"Latest news on {topic}"]}
+            except Exception:
+                pass
+    except Exception:
+        pass
+    if not snips:
+        try:
+            with open("index.json", "r", encoding="utf-8") as f:
+                ldocs = json.load(f).get("documents", {})
+            for doc in ldocs.values():
+                txt = doc.get("text", "")
+                if topic.lower() in txt.lower():
+                    title = txt.split(" — ")[0] if " — " in txt else topic.title()
+                    body = txt.split(" — ", 1)[1] if " — " in txt else txt
+                    clean_body = re.sub(r"\s+", " ", body).strip()
+                    if is_shorten:
+                        return {"answer": f"**{title} (Short Summary):**\n\n" + tighten_text(clean_body, max_bullets=2), "sources": [{"title": title, "url": doc.get("url", ""), "domain": "wikipedia.org"}], "followups": [f"Full details on {title}"]}
+                    snips.append(f"**{title}:** " + ". ".join(clean_body.split(". ")[:2]).rstrip(".") + ".")
+                    srcs.append({"title": title, "url": doc.get("url", ""), "domain": "wikipedia.org"})
+                    if len(snips) >= 2:
+                        break
+        except Exception:
+            pass
+    ans = (
+        f"Here is what I found for **{q}**:\n\n" + "\n".join(f"- {x} [{i+1}]" for i, x in enumerate(snips))
+        if snips else
+        f"I could not find an exact summary for **{q}** - try checking the **All** or **News** tabs!"
+    )
+    return {
+        "answer": ans,
+        "sources": srcs,
+        "followups": [f"Make {topic} shorter", f"Key facts about {topic}", f"Latest news on {topic}"]
+    }
