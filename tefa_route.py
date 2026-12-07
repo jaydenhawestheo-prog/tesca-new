@@ -21,12 +21,27 @@ def handle_ai():
     if any(p in ql for p in ("date", "dte", "time", "what day is it", "today")):
         now_ist = datetime.now(IST)
         return {"answer": f"Today is **{now_ist.strftime('%A, %B %d, %Y')}** ({now_ist.strftime('%I:%M %p')} IST).", "sources": [], "followups": ["Weather in Bengaluru", "Latest tech news"]}
+    if any(p in ql for p in ("space fact", "fun fact", "random fact", "tell me a fact", "quick fact")):
+        facts = [
+            "A single day on Venus is longer than an entire year on Venus.",
+            "Because there is no atmosphere in space, sound waves cannot travel and space is completely silent.",
+            "Neutron stars can spin up to 600 times per second.",
+            "One million Earths could fit inside the Sun.",
+            "Footprints left on the Moon by Apollo astronauts could last for millions of years because there is no wind."
+        ]
+        import random
+        return {"answer": "**Space Fact:** " + random.choice(facts), "sources": [], "followups": ["Tell me another space fact", "Explain black holes simply", "Who made you?"]}
+
     for keys, reply in TEFA_PERSONA_QA:
         if any(k in ql for k in keys):
             return {"answer": reply, "sources": [], "followups": ["What is your dream trip?", "What is a hidden talent you have?"]}
     is_shorten = any(p in ql for p in ("shorter", "shorten", "tighten", "tl;dr", "tldr", "too long", "condense", "brief", "in one sentence", "in 2 bullets"))
     topic_clean = re.sub(r"^(make (the |this |that |it )?(summary )?(shorter|tighter|brief)|shorten( this| it| the summary)?|tighten( this| it)?|tl;?dr|summarize|explain|what is|who is|tell me about|define|give me key facts about)\s*:?\s*", "", ql).strip()
-    if is_shorten and prev_text and not topic_clean:
+    if is_shorten and not topic_clean:
+        if prev_text:
+            return {"answer": "**Short version:**\\n\\n" + tighten_text(prev_text, max_bullets=2), "sources": [], "followups": ["Give me more detail"]}
+        return {"answer": "Tell me which topic you want shortened (for example: **Make black holes shorter**)!", "sources": [], "followups": ["Make quantum computing shorter", "Make ISRO shorter"]}
+    if False:
         return {"answer": "**Short version:**\n\n" + tighten_text(prev_text, max_bullets=2), "sources": [], "followups": ["Give me more detail"]}
     topic = topic_clean or q
     srcs, snips = [], []
