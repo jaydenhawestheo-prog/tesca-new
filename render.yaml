@@ -1,4 +1,4 @@
-﻿services:
+services:
   - type: web
     name: tesca-new
     runtime: python
@@ -8,3 +8,13 @@
     envVars:
       - key: GOOGLE_CLIENT_ID
         sync: false
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: tesca-scores
+          property: connectionString
+
+keyvalues:
+  - name: tesca-scores
+    plan: free
+    maxmemoryPolicy: noeviction

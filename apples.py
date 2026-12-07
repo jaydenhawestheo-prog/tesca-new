@@ -1,4 +1,4 @@
-import json
+﻿import json
 import os
 import random
 import urllib.request
@@ -188,7 +188,6 @@ FAMOUS_MEMES = {
     "woman yelling at a cat": ("Woman Yelling at a Cat", "Taylor Armstrong pointing angrily on the left paired with Smudge the confused white cat sitting at a dinner table."),
     "shrek": ("Shrek", "DreamWorks' ogre turned into one of the internet's most enduring mashup and reaction icons."),
     "among us": ("Among Us (Sus)", "The 2020 social deduction hit that turned 'sus', 'impostor', and venting into everyday internet slang."),
-    "gigachad": ("GigaChad", "Bold, unbothered energy?classic GigaChad approval.")
 }
 
 MEMES = [
@@ -299,8 +298,22 @@ from datetime import datetime, timezone, timedelta
 
 SCORES_FILE = os.path.join(BASE_DIR, "scores.json")
 IST = timezone(timedelta(hours=5, minutes=30))
+REDIS_URL = os.environ.get("REDIS_URL", "").strip()
+_redis_client = None
+if REDIS_URL:
+    try:
+        import redis
+        _redis_client = redis.from_url(REDIS_URL, decode_responses=True)
+    except Exception as e:
+        app.logger.warning("Redis unavailable, falling back to scores.json: %s", e)
 
 def _load_scores():
+    if _redis_client:
+        try:
+            raw = _redis_client.get("tesca:scores")
+            return json.loads(raw) if raw else []
+        except Exception as e:
+            app.logger.warning("Redis read failed: %s", e)
     try:
         if os.path.exists(SCORES_FILE):
             with open(SCORES_FILE, "r", encoding="utf-8") as f:
@@ -310,6 +323,12 @@ def _load_scores():
     return []
 
 def _save_scores(scores):
+    if _redis_client:
+        try:
+            _redis_client.set("tesca:scores", json.dumps(scores, ensure_ascii=False))
+            return
+        except Exception as e:
+            app.logger.warning("Redis write failed: %s", e)
     try:
         with open(SCORES_FILE, "w", encoding="utf-8") as f:
             json.dump(scores, f, ensure_ascii=False, indent=2)
@@ -337,8 +356,6 @@ def api_scores():
     daily = sorted([s for s in scores if s.get("date") == today_str], key=lambda x: x["score"], reverse=True)[:10]
     return {"daily": daily, "all_time": all_time}
 
-if __name__ == '__main__':
-    app.run(host="127.0.0.1", port=int(os.environ.get("PORT", 5001)))
 
 
 import re, urllib.parse
@@ -584,3 +601,7 @@ def api_videos():
         "official" in v.get("title", "").lower()
     ), reverse=True)
     return {"videos": videos}
+
+if __name__ == '__main__':
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5001)))
+

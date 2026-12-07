@@ -90,7 +90,7 @@ function spawnBoss(hp){
   pops.push({x:380,y:125,t:bName+" INCOMING!",life:58,c:"#f43f5e"});
   sfx(220,"sawtooth",0.3,0.1);
 }
-window.addEventListener("keydown",e=>{if(e.key==="Enter"&&document.getElementById("bwWin").style.display==="flex"){e.preventDefault();resumeGame();return;}if(e.key==="Enter"&&document.getElementById("bwWin").style.display==="flex"){e.preventDefault();resumeGame();return;}if(typeof run!=="undefined"&&run){if(e.key.toLowerCase()==="h"){shield=!shield;sfx(600,"sine",0.12,0.08);}if(e.key.toLowerCase()==="b"&&!boss){spawnBoss(24+bossWave*8);}}});
+window.addEventListener("keydown",e=>{if(e.key==="Enter"&&document.getElementById("bwWin").style.display==="flex"){e.preventDefault();resumeGame();return;}if(typeof run!=="undefined"&&run){if(e.key.toLowerCase()==="h"){shield=!shield;sfx(600,"sine",0.12,0.08);}if(e.key.toLowerCase()==="b"&&!boss){spawnBoss(24+bossWave*8);}}});
 let ship,lasers,rocks,sparks,stars,score,best=+(localStorage.getItem("tesca-hi")||0),lives,run=false,keys={},sec="",slow=false,shake=0;
 hiE.textContent=best;
 function initStars(){stars=Array.from({length:80},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,r:Math.random()*1.8+.4,s:Math.random()*1.8+.4,a:Math.random()}));}

@@ -57,15 +57,7 @@ if(localStorage.getItem("tesca-dark")==="1")document.body.classList.add("dark");
 function toggleTheme(){document.body.classList.toggle("dark");localStorage.setItem("tesca-dark",document.body.classList.contains("dark")?"1":"0");}
 function toggleSet(){const m=document.getElementById("setMenu");if(m)m.style.display=m.style.display==="block"?"none":"block";}
 const inp=document.getElementById("qInput"),box=document.getElementById("sugBox");
-if(inp&&box){let t;inp.addEventListener("input",()=>{clearTimeout(t);const v=inp.value.trim();if(!v){box.style.display="none";return;}
-t=setTimeout(async()=>{try{
-const r=await fetch(WIKI+"/w/api.php?action=opensearch&format=json&origin=*&limit=5&search="+encodeURIComponent(v));
-const d=await r.json(),items=Array.isArray(d)?d.at(1)||[]:[];
-if(!items.length){box.style.display="none";return;}
-box.innerHTML="";items.forEach(x=>{const div=document.createElement("div");div.textContent=x;div.onclick=()=>location.href="/search?q="+encodeURIComponent(x);box.appendChild(div);});
-box.style.display="block";}catch(e){box.style.display="none";}},200);});
-document.addEventListener("click",e=>{if(!e.target.closest(".search-wrap"))box.style.display="none";const m=document.getElementById("setMenu");if(m&&!e.target.closest(".top-actions"))m.style.display="none";});
-document.addEventListener("keydown",e=>{if(e.key==="/"&&document.activeElement!==inp){e.preventDefault();inp.focus();}});}
+document.addEventListener("click",e=>{const m=document.getElementById("setMenu");if(m&&!e.target.closest(".top-actions"))m.style.display="none";});if(inp){document.addEventListener("keydown",e=>{if(e.key==="/"&&document.activeElement!==inp){e.preventDefault();inp.focus();}});}
 function startVoice(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){alert("Voice search works in Chrome or Edge.");return;}const rec=new SR();rec.onresult=e=>{const res=e.results.item(0);if(res)inp.value=res.item(0).transcript;inp.form.submit();};rec.start();}
 function speakText(b){window.speechSynthesis.cancel();window.speechSynthesis.speak(new SpeechSynthesisUtterance(b.getAttribute("data-text")));}
 async function loadResults(q,lucky){
@@ -93,8 +85,7 @@ const d=await r.json(),sr=(d&&d.query&&d.query.search)||[],titles=sr.map(x=>x.ti
 if(!titles.length){out.innerHTML=(didYouMeanHtml+greetHtml)||"<p>No articles found for <strong>"+esc(q)+"</strong>.</p>";return;}
 if(lucky&&urls.at(0)){location.href=urls.at(0);return;}
 const cKey="tesca-cache-v9-"+q.toLowerCase();
-const cached=localStorage.getItem(cKey);
-if(cached){out.innerHTML=cached;return;}
+try{const rawC=JSON.parse(localStorage.getItem(cKey)||"null");if(rawC&&Date.now()-rawC.ts<900000){out.innerHTML=rawC.html;return;}}catch(e){}
 out.innerHTML=[1,2,3].map(()=>'<div class="item"><div class="skel" style="width:92px;height:92px;flex-shrink:0"></div><div style="flex:1"><div class="skel" style="height:20px;width:55%;margin-bottom:10px"></div><div class="skel" style="height:14px;width:90%;margin-bottom:8px"></div><div class="skel" style="height:14px;width:75%"></div></div></div>').join("");
 const summaries=await Promise.all(titles.map(t=>fetch(WIKI+"/api/rest_v1/page/summary/"+encodeURIComponent(t.replace(/ /g,"_"))).then(res=>res.ok?res.json():null).catch(()=>null)));
 try{
@@ -158,8 +149,54 @@ if(valid.length || dateBullet){
   aiBox.querySelector("button").setAttribute("data-text",plainSummary);
   out.appendChild(aiBox);
 }
-localStorage.setItem(cKey,out.innerHTML);
+try{localStorage.setItem(cKey,JSON.stringify({ts:Date.now(),html:out.innerHTML}));}catch(e){}
 }catch(e){out.innerHTML="<p>Search failed. Check your internet connection.</p>";}}
+function safeCalc(expr) {
+  const tokens = expr.replace(/\s+/g, "").match(/\d+(?:\.\d+)?|[+\-*/^%()]/g);
+  if (!tokens || tokens.join("") !== expr.replace(/\s+/g, "")) return NaN;
+  let pos = 0;
+  function parseExpr() {
+    let left = parseTerm();
+    while (tokens[pos] === "+" || tokens[pos] === "-") {
+      const op = tokens[pos++];
+      const right = parseTerm();
+      left = op === "+" ? left + right : left - right;
+    }
+    return left;
+  }
+  function parseTerm() {
+    let left = parsePow();
+    while (tokens[pos] === "*" || tokens[pos] === "/" || tokens[pos] === "%") {
+      const op = tokens[pos++];
+      const right = parsePow();
+      left = op === "*" ? left * right : (op === "/" ? left / right : left % right);
+    }
+    return left;
+  }
+  function parsePow() {
+    let base = parseUnary();
+    if (tokens[pos] === "^") { pos++; return Math.pow(base, parsePow()); }
+    return base;
+  }
+  function parseUnary() {
+    if (tokens[pos] === "-") { pos++; return -parseUnary(); }
+    if (tokens[pos] === "+") { pos++; return parseUnary(); }
+    return parsePrimary();
+  }
+  function parsePrimary() {
+    const t = tokens[pos++];
+    if (t === "(") {
+      const val = parseExpr();
+      if (tokens[pos++] !== ")") throw new Error("Unclosed");
+      return val;
+    }
+    const n = parseFloat(t);
+    if (isNaN(n)) throw new Error("NaN");
+    return n;
+  }
+  const res = parseExpr();
+  return pos === tokens.length ? res : NaN;
+}
 async function runZeroClick(q, out) {
   const ql = q.trim().toLowerCase();
 
@@ -225,11 +262,11 @@ async function runZeroClick(q, out) {
   // 4. Math Calculator (e.g. 45 * 18)
   if (/^[0-9+\-*/().\s^%]+$/.test(ql) && /[+\-*/^%]/.test(ql)) {
     try {
-      const ans = Function(`"use strict"; return (${ql.replace(/\^/g, "**")})`)();
+      const ans = safeCalc(ql);
       if (typeof ans === "number" && isFinite(ans)) {
         const card = document.createElement("div");
         card.style.cssText = "background:var(--pill);border:1.5px solid var(--cyan);border-radius:16px;padding:18px 22px;margin-bottom:20px;box-shadow:var(--sh)";
-        card.innerHTML = `<div style="font-size:.75rem;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--acc)">Tesca Calculator</div><div style="font-size:.95rem;color:var(--sub)">${esc(q)} =</div><div style="font-size:1.85rem;font-weight:800">${ans}</div>`;
+        card.innerHTML = `<div style="font-size:.75rem;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--acc)">Tesca Calculator</div><div style="font-size:.95rem;color:var(--sub)">${esc(q)} =</div><div style="font-size:1.85rem;font-weight:800">${Number(ans.toFixed(10))}</div>`;
         out.prepend(card);
       }
     } catch (e) {}
@@ -301,8 +338,25 @@ window.addEventListener("beforeinstallprompt", e => {
 __JS__<div class="bg-rings" style="position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0"><div style="position:absolute;width:420px;height:420px;border-radius:50%;top:15%;left:-140px;background:radial-gradient(circle,rgba(0,68,204,.22),transparent 70%)"></div><div style="position:absolute;width:440px;height:440px;border-radius:50%;bottom:10%;right:-140px;background:radial-gradient(circle,rgba(20,184,166,.22),transparent 70%)"></div><div style="position:absolute;width:240px;height:240px;border-radius:50%;top:34%;left:-95px;border:3px solid rgba(0,119,255,.22);box-shadow:0 0 0 34px rgba(20,184,166,.08)"></div><div style="position:absolute;width:280px;height:280px;border-radius:50%;top:22%;right:-115px;border:3px solid rgba(20,184,166,.24);box-shadow:0 0 0 38px rgba(0,68,204,.08)"></div></div><div class="mobile-aurora"></div><style>.side-panel{display:none;position:fixed;top:50%;transform:translateY(-50%);width:215px;background:var(--pill);border:1px solid var(--bdr);border-radius:18px;padding:16px;box-shadow:var(--sh);z-index:1100;font-size:.85rem;text-align:left;transition:transform .2s,border-color .2s}.side-panel:hover{border-color:var(--cyan)}.side-left{left:22px}.side-right{right:22px}.sp-title{font-size:.75rem;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--acc);margin-bottom:10px;display:flex;align-items:center;justify-content:space-between}.sp-clock{font-size:1.35rem;font-weight:800;color:var(--text);margin-bottom:2px}.sp-date{font-size:.78rem;color:var(--sub);margin-bottom:12px}.sp-btn{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--bdr);color:var(--text);padding:8px 11px;border-radius:12px;font-size:.82rem;font-weight:600;cursor:pointer;margin-bottom:8px;text-decoration:none}.sp-btn:hover{border-color:var(--cyan);color:var(--acc)}.sp-fact{font-size:.78rem;color:var(--sub);line-height:1.4;background:var(--card);padding:8px 10px;border-radius:10px;min-height:48px}.sp-score{font-size:1.4rem;font-weight:800;color:var(--acc);margin:4px 0 10px}.sp-rec a{display:block;padding:5px 8px;border-radius:8px;color:var(--text);text-decoration:none;font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sp-rec a:hover{background:var(--card);color:var(--acc)}@media(max-width:932px),(pointer:coarse){.bg-rings{display:none!important}}.mobile-aurora{display:none}@media(max-width:932px),(pointer:coarse){.bg-rings{display:none!important}.mobile-aurora{display:block;position:fixed;top:-90px;left:50%;transform:translateX(-50%);width:130vw;height:280px;border-radius:50%;background:radial-gradient(ellipse at 50% 35%,rgba(0,119,255,.32) 0%,rgba(20,184,166,.22) 45%,transparent 75%);filter:blur(22px);pointer-events:none;z-index:0}}</style>
 <button type="button" onclick="toggleSide('leftPanel')" style="position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:1250;background:linear-gradient(135deg,#0044cc,#00b4ff);color:#fff;border:none;border-radius:0 14px 14px 0;padding:12px 10px;cursor:pointer;font-weight:700;box-shadow:0 4px 14px rgba(0,119,255,.35)" title="Toggle Live Pulse"><span class="desk-tab">⏱ Pulse</span><span class="mob-tab" id="leftArrow">&#9654;</span></button><aside id="leftPanel" class="side-panel side-left" style="left:44px"><div class="sp-title"><span>Live Pulse</span><span>&#9201;</span></div><div id="spClk" class="sp-clock">--:--</div><div id="spDt" class="sp-date">Loading...</div><button type="button" class="sp-btn" onclick="randWiki()">&#127922; Random Article</button><button type="button" class="sp-btn" onclick="loadFact()">&#128161; Quick Fact</button><div id="spFact" class="sp-fact">Click "Quick Fact" for a bite-sized discovery!</div></aside>
 <button type="button" onclick="toggleSide('rightPanel')" style="position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:1250;background:linear-gradient(135deg,#0044cc,#14b8a6);color:#fff;border:none;border-radius:14px 0 0 14px;padding:12px 10px;cursor:pointer;font-weight:700;box-shadow:0 4px 14px rgba(20,184,166,.35)" title="Toggle Tesca Space"><span class="desk-tab">🚀 Space</span><span class="mob-tab" id="rightArrow">&#9664;</span></button><aside id="rightPanel" class="side-panel side-right" style="right:44px"><div class="sp-title"><span>Tesca Space</span><span>&#128640;</span></div><div style="font-size:.78rem;color:var(--sub)">Your High Score</div><div id="spHi" class="sp-score">0 pts</div><a href="/game" class="sp-btn" style="text-align:center;background:linear-gradient(135deg,#0044cc,#00b4ff);color:#fff;border:none">Play Now</a><div class="sp-title" style="margin-top:12px"><span>Recent</span><span>&#128337;</span></div><div id="spRec" class="sp-rec"><span style="font-size:.78rem;color:var(--sub)">No searches yet</span></div></aside>
-<script>function toggleSide(id){const el=document.getElementById(id);if(!el)return;const open=el.style.display!=="block";el.style.display=open?"block":"none";const arr=document.getElementById(id==="leftPanel"?"leftArrow":"rightArrow");if(arr)arr.innerHTML=(id==="leftPanel")?(open?"&#9664;":"&#9654;"):(open?"&#9654;":"&#9664;");}function tick(){const d=new Date(),c=document.getElementById("spClk"),dt=document.getElementById("spDt");if(c)c.textContent=d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit"});if(dt)dt.textContent=d.toLocaleDateString([],{weekday:"short",month:"short",day:"numeric"});}tick();setInterval(tick,1000);const hi=document.getElementById("spHi");if(hi)hi.textContent=(localStorage.getItem("tesca-hi")||0)+" pts";const recBox=document.getElementById("spRec"),hist=JSON.parse(localStorage.getItem("tesca-hist")||"[]");if(recBox&&hist.length){recBox.innerHTML=hist.slice(0,3).map(x=>`<a href="/search?q=${encodeURIComponent(x)}">&#128269; ${esc(x)}</a>`).join("");}const sf=document.querySelector("form[action='/search']");if(sf)sf.addEventListener("submit",()=>{const v=document.getElementById("qInput").value.trim();if(v){const h=[v,...hist.filter(i=>i!==v)].slice(0,5);localStorage.setItem("tesca-hist",JSON.stringify(h));}});async function randWiki(){try{const r=await fetch("/fact"),d=await r.json();if(d.title)location.href="/search?q="+encodeURIComponent(d.title);else alert("Could not fetch article.");}catch(e){alert("Error fetching article.");}}async function loadFact(){const box=document.getElementById("spFact");if(!box)return;box.textContent="Fetching...";try{const r=await fetch("/fact"),d=await r.json();box.textContent=d.extract||"Could not load fact.";}catch(e){box.textContent="Could not load fact.";}}</script>
+<script>function toggleSide(id){const el=document.getElementById(id);if(!el)return;const open=el.style.display!=="block";el.style.display=open?"block":"none";const arr=document.getElementById(id==="leftPanel"?"leftArrow":"rightArrow");if(arr)arr.innerHTML=(id==="leftPanel")?(open?"&#9664;":"&#9654;"):(open?"&#9654;":"&#9664;");}function tick(){const d=new Date(),c=document.getElementById("spClk"),dt=document.getElementById("spDt");if(c)c.textContent=d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit"});if(dt)dt.textContent=d.toLocaleDateString([],{weekday:"short",month:"short",day:"numeric"});}tick();setInterval(tick,1000);const hi=document.getElementById("spHi");if(hi)hi.textContent=(localStorage.getItem("tesca-hi")||0)+" pts";const recBox=document.getElementById("spRec"),hist=JSON.parse(localStorage.getItem("tesca-hist")||"[]");if(recBox&&hist.length){recBox.innerHTML=hist.slice(0,3).map(x=>`<a href="/search?q=${encodeURIComponent(x)}">&#128269; ${esc(x)}</a>`).join("");}const sf=document.querySelector("form[action='/search']");if(sf)sf.addEventListener("submit",()=>{const v=document.getElementById("qInput").value.trim();if(v){const h=[v,...hist.filter(i=>i!==v)].slice(0,5);localStorage.setItem("tesca-hist",JSON.stringify(h));}});async function randWiki(){try{const r=await fetch("/fact"),d=await r.json();if(d.title)location.href="/search?q="+encodeURIComponent(d.title);else alert("Could not fetch article.");}catch(e){alert("Error fetching article.");}}async function loadFact(){const box=document.getElementById("spFact");if(!box)return;box.textContent="Fetching...";try{const r=await fetch("/fact"),d=await r.json();box.textContent=d.extract||"Could not load fact.";}catch(e){box.textContent="Could not load fact.";}}loadFact();</script>
 
+<footer style="position:relative;z-index:1;text-align:center;padding:14px 16px 22px;font-size:.82rem;color:var(--sub)">
+  <span>Built by <strong>Jayden</strong></span> &bull;
+  <a href="javascript:void(0)" onclick="document.getElementById('tescaAboutModal').style.display='flex'" style="color:var(--acc);text-decoration:none;font-weight:600">About &amp; Privacy</a> &bull;
+  <a href="/game" style="color:var(--acc);text-decoration:none;font-weight:600">Tesca Space</a>
+</footer>
+<div id="tescaAboutModal" onclick="if(event.target===this)this.style.display='none'" style="display:none;position:fixed;inset:0;background:rgba(5,9,20,.75);backdrop-filter:blur(6px);z-index:10000;align-items:center;justify-content:center;padding:20px">
+  <div style="background:var(--pill);color:var(--text);border:1.5px solid var(--cyan);border-radius:20px;max-width:500px;width:100%;padding:26px 28px;box-shadow:0 20px 50px rgba(0,0,0,.45);text-align:left;line-height:1.55">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <h2 style="font-size:1.3rem;color:var(--acc);margin:0">About Tesca &amp; Privacy</h2>
+      <button type="button" onclick="document.getElementById('tescaAboutModal').style.display='none'" style="background:none;border:none;color:var(--sub);font-size:1.4rem;cursor:pointer">&times;</button>
+    </div>
+    <p style="font-size:.9rem;margin-bottom:10px"><strong>Tesca</strong> is an ad-free hybrid search engine and browser arcade built by <strong>Jayden</strong>. Results combine Wikipedia, DuckDuckGo, Google News RSS, Wikimedia, and a custom local TF-IDF index.</p>
+    <p style="font-size:.88rem;color:var(--sub);margin-bottom:10px"><strong>Privacy:</strong> Tesca does not sell your searches or run ad trackers. Recent searches, theme settings, and local scores stay in your browser's <code>localStorage</code>.</p>
+    <p style="font-size:.85rem;color:var(--sub);margin-bottom:16px"><strong>Shortcuts:</strong> Try <code>!yt</code>, <code>!gh</code>, <code>!w</code>, <code>!g</code>, <code>weather</code>, <code>define word</code>, unit conversions (<code>10 km to miles</code>), or math expressions.</p>
+    <button type="button" class="btn" style="width:100%" onclick="document.getElementById('tescaAboutModal').style.display='none'">Got It</button>
+  </div>
+</div>
 <!-- TESCA_AUTOCOMPLETE_START -->
 <style>
   #tescaSuggestBox {
