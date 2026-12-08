@@ -49,7 +49,7 @@ h1{font-size:1.6rem;color:var(--text);margin:18px 0 16px;padding-bottom:8px;bord
 .speak-btn{background:var(--card);border:1px solid var(--bdr);color:var(--text);padding:5px 12px;border-radius:14px;font-size:.8rem;cursor:pointer;margin-top:8px}
 """
 
-JS = """
+JS = r"""
 <script>
 const WIKI = "https://en.wikipedia.org";
 function esc(s){const d=document.createElement("div");d.textContent=s==null?"":String(s);return d.innerHTML;}
@@ -68,10 +68,11 @@ if(["hi","hello","hey","hiya","how are you","who are you"].includes(ql)){
   greetHtml=`<div style="background:linear-gradient(135deg,rgba(0,68,204,.1),rgba(20,184,166,.12));border:1.5px solid var(--cyan);border-radius:16px;padding:20px 22px;margin-bottom:20px"><div style="font-size:.78rem;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--acc);margin-bottom:6px">Tesca Assistant</div><h3 style="margin-bottom:6px">Hi I'm Tesca</h3><p style="line-height:1.55">Ask me about any topic and feel free to play the built-in <a href="/game" style="color:var(--acc);font-weight:700">Tesca Space</a> game!</p></div>`;
 }
 try{
-const [r,spR,webR]=await Promise.all([
+const [r,spR,webR,locR]=await Promise.all([
   fetch(WIKI+"/w/api.php?action=query&list=search&srlimit=5&srprop=snippet&format=json&origin=*&srsearch="+encodeURIComponent(q)),
   fetch(WIKI+"/w/api.php?action=query&list=search&srinfo=suggestion&srlimit=1&format=json&origin=*&srsearch="+encodeURIComponent(q)),
-  fetch("/api/web?q="+encodeURIComponent(q)).then(res=>res.ok?res.json():{results:[]}).catch(()=>({results:[]}))
+  fetch("/api/web?q="+encodeURIComponent(q)).then(res=>res.ok?res.json():{results:[]}).catch(()=>({results:[]})),
+  fetch("/api/local-search?q="+encodeURIComponent(q)).then(res=>res.ok?res.json():{results:[]}).catch(()=>({results:[]}))
 ]);
 let didYouMeanHtml="";
 try{
@@ -98,6 +99,13 @@ try{
   }
 }catch(e){}
 out.innerHTML=didYouMeanHtml+greetHtml;
+const locHits=(locR&&locR.results)||[];
+locHits.forEach(l=>{
+  const el=document.createElement("div");el.className="item";
+  el.style.borderLeft="3px solid #14b8a6";el.style.paddingLeft="14px";
+  el.innerHTML=`<div style="width:100%"><div style="font-size:.74rem;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#14b8a6;margin-bottom:4px">&#9889; Tesca Local Index</div><a href="${esc(l.url)}" target="_blank" rel="noopener" class="r-title">${esc(l.url)}</a><p style="margin-top:4px">${esc(l.snippet)}</p></div>`;
+  out.appendChild(el);
+});
 const webHits=(webR&&webR.results)||[];
 const validWiki=summaries.filter(x=>x&&x.extract);
 if(webHits.length||validWiki.length){
@@ -277,38 +285,7 @@ document.addEventListener("submit", e => {
 
 
 HOME_HTML = """<!DOCTYPE html><html lang="en"><head>
-<!-- TESCA_PWA_HEAD_START -->
-<link rel="manifest" href="/manifest.json">
-<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
-<link rel="apple-touch-icon" sizes="192x192" href="/icon-192.png">
-<meta name="theme-color" content="#14b8a6">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Tesca">
-<script>
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
-}
-let _tescaDeferredPrompt = null;
-window.addEventListener("beforeinstallprompt", e => {
-  e.preventDefault();
-  _tescaDeferredPrompt = e;
-  if (document.getElementById("tescaInstallBtn")) return;
-  const btn = document.createElement("button");
-  btn.id = "tescaInstallBtn";
-  btn.textContent = "Install Tesca App";
-  btn.style.cssText = "position:fixed;right:18px;bottom:18px;z-index:9997;background:#0f172a;color:#14b8a6;border:1.5px solid #14b8a6;border-radius:999px;padding:10px 18px;font-weight:800;font-size:.86rem;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.3)";
-  btn.onclick = async () => {
-    if (!_tescaDeferredPrompt) return;
-    _tescaDeferredPrompt.prompt();
-    await _tescaDeferredPrompt.userChoice;
-    _tescaDeferredPrompt = null;
-    btn.remove();
-  };
-  document.body.appendChild(btn);
-});
-</script>
-<!-- TESCA_PWA_HEAD_END --><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>Tesca</title><style>__STYLE__h1.tesca-title{font-size:4.2rem!important;font-family:"Bauhaus 93","Arial Rounded MT Bold","Trebuchet MS",sans-serif!important;font-weight:900!important;letter-spacing:6px!important;line-height:1.05!important;background:linear-gradient(90deg,#001f7a 0%,#0055cc 45%,#14b8a6 100%)!important;-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent!important;-webkit-text-stroke:1px #000000!important;paint-order:stroke fill!important;border:none!important;margin:10px auto 24px!important;padding:0!important;display:inline-block!important}.fab-game{position:fixed!important;bottom:24px!important;right:24px!important;left:auto!important;background:linear-gradient(135deg,#0044cc,#00b4ff)!important;color:#fff!important;padding:12px 20px!important;border-radius:30px!important;display:inline-flex!important;align-items:center!important;gap:8px!important;font-size:1rem!important;font-weight:700!important;text-decoration:none!important;box-shadow:0 8px 24px rgba(0,119,255,.4)!important}.top-bar,.hero{position:relative;z-index:1}@media(max-width:932px),(pointer:coarse){.bg-rings{display:none!important}}.mobile-aurora{display:none}@media(max-width:932px),(pointer:coarse){.bg-rings{display:none!important}.mobile-aurora{display:block;position:fixed;top:-90px;left:50%;transform:translateX(-50%);width:130vw;height:280px;border-radius:50%;background:radial-gradient(ellipse at 50% 35%,rgba(0,119,255,.32) 0%,rgba(20,184,166,.22) 45%,transparent 75%);filter:blur(22px);pointer-events:none;z-index:0}}.mob-tab{display:none!important}.desk-tab{display:inline!important;writing-mode:vertical-rl;text-orientation:mixed}@media(max-width:950px),(pointer:coarse){.desk-tab{display:none!important}.mob-tab{display:inline!important;font-size:1.15rem;line-height:1}.bg-rings{display:none!important}}@media(orientation:landscape) and (max-height:520px){html,body{overflow-y:auto!important;height:auto!important;min-height:100vh!important}.hero{padding-top:54px!important;padding-bottom:20px!important}h1.tesca-title{font-size:2.4rem!important;margin:4px auto 10px!important}.trend-card{margin-top:10px!important}.fab-game{bottom:10px!important;right:10px!important;padding:8px 14px!important;font-size:.85rem!important}}</style></head><body>
 <header class="top-bar"><div></div><div class="top-actions"><button type="button" class="icon-pill" onclick="toggleTheme()">Theme</button><button type="button" class="icon-pill" onclick="toggleSet()">Settings</button><div id="setMenu" class="set-menu"><div>Press <strong>/</strong> to focus search</div><div>Voice search via Mic icon</div></div><a href="/"><img src="/dod.png" alt="Tesca Logo" class="corner-logo"></a></div></header>
 <main class="hero"><h1 id="tescaLogoTitle" class="tesca-title">TESCA</h1><form action="/search" method="GET" class="search-wrap"><div class="search-pill"><span class="s-icon">&#128269;</span><input id="qInput" name="q" class="search-box" placeholder="Search Tesca..." autocomplete="off" required><button type="button" class="mic-btn" onclick="startVoice()" title="Voice Search">&#127908;</button></div><div class="btn-row"><button type="submit" class="btn">Tesca Search</button><button type="submit" name="lucky" value="1" class="btn btn-sec">I'm Feeling Lucky</button></div></form><div class="trend-card"><div class="trend-head">Trending Topics</div><div class="chips"><a href="/search?q=Python+(programming+language)" class="chip">Python</a><a href="/search?q=Space+exploration" class="chip">Space Exploration</a><a href="/search?q=Artificial+intelligence" class="chip">Artificial Intelligence</a><a href="/search?q=Bengaluru" class="chip">Bengaluru</a></div></div></main>
@@ -316,7 +293,7 @@ window.addEventListener("beforeinstallprompt", e => {
 __JS__<div class="bg-rings" style="position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0"><div style="position:absolute;width:420px;height:420px;border-radius:50%;top:15%;left:-140px;background:radial-gradient(circle,rgba(0,68,204,.22),transparent 70%)"></div><div style="position:absolute;width:440px;height:440px;border-radius:50%;bottom:10%;right:-140px;background:radial-gradient(circle,rgba(20,184,166,.22),transparent 70%)"></div><div style="position:absolute;width:240px;height:240px;border-radius:50%;top:34%;left:-95px;border:3px solid rgba(0,119,255,.22);box-shadow:0 0 0 34px rgba(20,184,166,.08)"></div><div style="position:absolute;width:280px;height:280px;border-radius:50%;top:22%;right:-115px;border:3px solid rgba(20,184,166,.24);box-shadow:0 0 0 38px rgba(0,68,204,.08)"></div></div><div class="mobile-aurora"></div><style>.side-panel{display:none;position:fixed;top:50%;transform:translateY(-50%);width:215px;background:var(--pill);border:1px solid var(--bdr);border-radius:18px;padding:16px;box-shadow:var(--sh);z-index:1100;font-size:.85rem;text-align:left;transition:transform .2s,border-color .2s}.side-panel:hover{border-color:var(--cyan)}.side-left{left:22px}.side-right{right:22px}.sp-title{font-size:.75rem;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--acc);margin-bottom:10px;display:flex;align-items:center;justify-content:space-between}.sp-clock{font-size:1.35rem;font-weight:800;color:var(--text);margin-bottom:2px}.sp-date{font-size:.78rem;color:var(--sub);margin-bottom:12px}.sp-btn{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--bdr);color:var(--text);padding:8px 11px;border-radius:12px;font-size:.82rem;font-weight:600;cursor:pointer;margin-bottom:8px;text-decoration:none}.sp-btn:hover{border-color:var(--cyan);color:var(--acc)}.sp-fact{font-size:.78rem;color:var(--sub);line-height:1.4;background:var(--card);padding:8px 10px;border-radius:10px;min-height:48px}.sp-score{font-size:1.4rem;font-weight:800;color:var(--acc);margin:4px 0 10px}.sp-rec a{display:block;padding:5px 8px;border-radius:8px;color:var(--text);text-decoration:none;font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sp-rec a:hover{background:var(--card);color:var(--acc)}@media(max-width:932px),(pointer:coarse){.bg-rings{display:none!important}}.mobile-aurora{display:none}@media(max-width:932px),(pointer:coarse){.bg-rings{display:none!important}.mobile-aurora{display:block;position:fixed;top:-90px;left:50%;transform:translateX(-50%);width:130vw;height:280px;border-radius:50%;background:radial-gradient(ellipse at 50% 35%,rgba(0,119,255,.32) 0%,rgba(20,184,166,.22) 45%,transparent 75%);filter:blur(22px);pointer-events:none;z-index:0}}</style>
 <button type="button" onclick="toggleSide('leftPanel')" style="position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:1250;background:linear-gradient(135deg,#0044cc,#00b4ff);color:#fff;border:none;border-radius:0 14px 14px 0;padding:12px 10px;cursor:pointer;font-weight:700;box-shadow:0 4px 14px rgba(0,119,255,.35)" title="Toggle Live Pulse"><span class="desk-tab">⏱ Pulse</span><span class="mob-tab" id="leftArrow">&#9654;</span></button><aside id="leftPanel" class="side-panel side-left" style="left:44px"><div class="sp-title"><span>Live Pulse</span><span>&#9201;</span></div><div id="spClk" class="sp-clock">--:--</div><div id="spDt" class="sp-date">Loading...</div><button type="button" class="sp-btn" onclick="randWiki()">&#127922; Random Article</button><button type="button" class="sp-btn" onclick="loadFact()">&#128161; Quick Fact</button><div id="spFact" class="sp-fact">Click "Quick Fact" for a bite-sized discovery!</div></aside>
 <button type="button" onclick="toggleSide('rightPanel')" style="position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:1250;background:linear-gradient(135deg,#0044cc,#14b8a6);color:#fff;border:none;border-radius:14px 0 0 14px;padding:12px 10px;cursor:pointer;font-weight:700;box-shadow:0 4px 14px rgba(20,184,166,.35)" title="Toggle Tesca Space"><span class="desk-tab">🚀 Space</span><span class="mob-tab" id="rightArrow">&#9664;</span></button><aside id="rightPanel" class="side-panel side-right" style="right:44px"><div class="sp-title"><span>Tesca Space</span><span>&#128640;</span></div><div style="font-size:.78rem;color:var(--sub)">Your High Score</div><div id="spHi" class="sp-score">0 pts</div><a href="/game" class="sp-btn" style="text-align:center;background:linear-gradient(135deg,#0044cc,#00b4ff);color:#fff;border:none">Play Now</a><div class="sp-title" style="margin-top:12px"><span>Recent</span><span>&#128337;</span></div><div id="spRec" class="sp-rec"><span style="font-size:.78rem;color:var(--sub)">No searches yet</span></div></aside>
-<script>function toggleSide(id){const el=document.getElementById(id);if(!el)return;const open=el.style.display!=="block";el.style.display=open?"block":"none";const arr=document.getElementById(id==="leftPanel"?"leftArrow":"rightArrow");if(arr)arr.innerHTML=(id==="leftPanel")?(open?"&#9664;":"&#9654;"):(open?"&#9654;":"&#9664;");}function tick(){const d=new Date(),c=document.getElementById("spClk"),dt=document.getElementById("spDt");if(c)c.textContent=d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit"});if(dt)dt.textContent=d.toLocaleDateString([],{weekday:"short",month:"short",day:"numeric"});}tick();setInterval(tick,1000);const hi=document.getElementById("spHi");if(hi)hi.textContent=(localStorage.getItem("tesca-hi")||0)+" pts";const recBox=document.getElementById("spRec"),hist=JSON.parse(localStorage.getItem("tesca-hist")||"[]");if(recBox&&hist.length){recBox.innerHTML=hist.slice(0,3).map(x=>`<a href="/search?q=${encodeURIComponent(x)}">&#128269; ${esc(x)}</a>`).join("");}const sf=document.querySelector("form[action='/search']");if(sf)sf.addEventListener("submit",()=>{const v=document.getElementById("qInput").value.trim();if(v){const h=[v,...hist.filter(i=>i!==v)].slice(0,5);localStorage.setItem("tesca-hist",JSON.stringify(h));}});async function randWiki(){try{const r=await fetch("/fact"),d=await r.json();if(d.title)location.href="/search?q="+encodeURIComponent(d.title);else alert("Could not fetch article.");}catch(e){alert("Error fetching article.");}}async function loadFact(){const box=document.getElementById("spFact");if(!box)return;box.textContent="Fetching...";try{const r=await fetch("/fact"),d=await r.json();box.textContent=d.extract||"Could not load fact.";}catch(e){box.textContent="Could not load fact.";}}loadFact();</script>
+<script>function toggleSide(id){const el=document.getElementById(id);if(!el)return;const open=el.style.display!=="block";el.style.display=open?"block":"none";const arr=document.getElementById(id==="leftPanel"?"leftArrow":"rightArrow");if(arr)arr.innerHTML=(id==="leftPanel")?(open?"&#9664;":"&#9654;"):(open?"&#9654;":"&#9664;");}function tick(){const d=new Date(),c=document.getElementById("spClk"),dt=document.getElementById("spDt");if(c)c.textContent=d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit"});if(dt)dt.textContent=d.toLocaleDateString([],{weekday:"short",month:"short",day:"numeric"});}tick();setInterval(tick,1000);const hi=document.getElementById("spHi");if(hi)hi.textContent=(localStorage.getItem("tesca-hi")||0)+" pts";const recBox=document.getElementById("spRec"),hist=JSON.parse(localStorage.getItem("tesca_recent_searches")||"[]");if(recBox&&hist.length){recBox.innerHTML=hist.slice(0,3).map(x=>`<a href="/search?q=${encodeURIComponent(x)}">&#128269; ${esc(x)}</a>`).join("");}const sf=document.querySelector("form[action='/search']");if(sf)sf.addEventListener("submit",()=>{const v=document.getElementById("qInput").value.trim();if(v){const h=[v,...hist.filter(i=>i!==v)].slice(0,5);localStorage.setItem("tesca_recent_searches",JSON.stringify(h));}});async function randWiki(){try{const r=await fetch("/fact"),d=await r.json();if(d.title)location.href="/search?q="+encodeURIComponent(d.title);else alert("Could not fetch article.");}catch(e){alert("Error fetching article.");}}async function loadFact(){const box=document.getElementById("spFact");if(!box)return;box.textContent="Fetching...";try{const r=await fetch("/fact"),d=await r.json();box.textContent=d.extract||"Could not load fact.";}catch(e){box.textContent="Could not load fact.";}}loadFact();</script>
 
 <footer style="position:relative;z-index:1;text-align:center;padding:14px 16px 22px;font-size:.82rem;color:var(--sub)">
   <span>Built by <strong>Jayden</strong></span> &bull;
