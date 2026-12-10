@@ -172,15 +172,15 @@ def random_fact():
 FAMOUS_MEMES = {
     "67": ("6-7 Meme (LaMelo Ball / Skrilla)", "Viral trend inspired by Skrilla's song Doot Doot (6 7) and NBA star LaMelo Ball's 6ft 7in height - paired with the classic two-handed palm-up weighing gesture."),
     "6 7": ("6-7 Meme (LaMelo Ball / Skrilla)", "Viral trend inspired by Skrilla's song Doot Doot (6 7) and NBA star LaMelo Ball's 6ft 7in height - paired with the classic two-handed palm-up weighing gesture."),
-    "scuba": ("Scuba Meme", "Viral reaction meme featuring a scuba diver underwater?used when someone dives way too deep into overthinking, drama, or a bizarre rabbit hole."),
+    "scuba": ("Scuba Meme", "Viral reaction meme featuring a scuba diver underwater — used when someone dives way too deep into overthinking, drama, or a bizarre rabbit hole."),
     "fahhh": ("FAHHH Sound Effect Meme", "Dramatic echoing 'FAHHH!' vocal sound effect used in edits right when someone fails, gets caught, or faces instant regret."),
     "fahh": ("FAHHH Sound Effect Meme", "Dramatic echoing 'FAHHH!' vocal sound effect used in edits right when someone fails, gets caught, or faces instant regret."),
     "rickroll": ("Rickroll (Never Gonna Give You Up)", "Tricking someone into clicking a disguised link that plays Rick Astley's 1987 hit song."),
     "never gonna give you up": ("Rickroll", "You just got Rickrolled! Classic bait-and-switch internet prank since 2007."),
     "doge": ("Doge (Much Wow)", "A 2010 photo of Kabosu the Shiba Inu paired with colorful Comic Sans internal monologue like 'such code, very wow'."),
-    "stonks": ("Stonks", "Meme Man standing in front of a rising stock chart?used ironically when making terrible financial or life decisions."),
+    "stonks": ("Stonks", "Meme Man standing in front of a rising stock chart — used ironically when making terrible financial or life decisions."),
     "this is fine": ("This Is Fine", "KC Green's cartoon dog sitting calmly in a burning room sipping coffee while everything falls apart."),
-    "distracted boyfriend": ("Distracted Boyfriend", "Stock photo of a man checking out another woman while his girlfriend looks on in disbelief?used for shifting priorities."),
+    "distracted boyfriend": ("Distracted Boyfriend", "Stock photo of a man checking out another woman while his girlfriend looks on in disbelief — used for shifting priorities."),
     "drake": ("Drakeposting", "Two-panel reaction from Drake's 'Hotline Bling' video: rejecting one option on top, approving the better one below."),
     "gigachad": ("GigaChad", "Ultra-muscular monochrome model Ernest Khalimov?used to praise bold, unbothered, or absurdly confident behavior."),
     "surprised pikachu": ("Surprised Pikachu", "Low-res Pikachu with an open-mouthed shocked expression when a completely predictable consequence happens."),
@@ -191,11 +191,11 @@ FAMOUS_MEMES = {
 }
 
 MEMES = [
-    {"title": "Programming 101", "caption": "It works on my machine! ? Every developer right before deploying to production."},
+    {"title": "Programming 101", "caption": "It works on my machine! — Every developer right before deploying to production."},
     {"title": "Debugging Reality", "caption": "6 hours of debugging can save you 5 minutes of reading the documentation."},
     {"title": "CSS Struggles", "caption": "Trying to center a div: moves 2 pixels left, entire layout collapses."},
     {"title": "AI vs Human", "caption": "Me: 'Fix this tiny bug.' Code: *breaks 14 unrelated files*."},
-    {"title": "Search Engine Life", "caption": "Users typing 'google.com' into Google?or typing 'tesca' into Tesca!"}
+    {"title": "Search Engine Life", "caption": "Users typing 'google.com' into Google — or typing 'tesca' into Tesca!"}
 ]
 
 @app.route("/chat")
@@ -267,9 +267,11 @@ def api_local_search():
             continue
         idf = math.log((total_docs + 1) / (len(doc_ids) + 1)) + 0.1
         for did in doc_ids:
-            doc_text = LOCAL_DOCS.get(str(did), {}).get("text", "").lower()
-            tf = min(doc_text.count(w), 15)
-            scores[did] = scores.get(did, 0) + idf * (1 + math.log1p(tf))
+            doc_obj = LOCAL_DOCS.get(str(did), {})
+            doc_text = doc_obj.get("text", "").lower()
+            doc_len = doc_obj.get("len", max(1, len(doc_text.split())))
+            norm_tf = (min(doc_text.count(w), 20) / doc_len) * 500
+            scores[did] = scores.get(did, 0) + idf * (1 + math.log1p(norm_tf))
     for did in list(scores.keys()):
         doc = LOCAL_DOCS.get(str(did), {})
         if ql in doc.get("text", "").lower():
@@ -601,6 +603,26 @@ def api_videos():
         "official" in v.get("title", "").lower()
     ), reverse=True)
     return {"videos": videos}
+
+
+@app.route("/api/sync", methods=["GET", "POST"])
+def api_sync():
+    code = re.sub(r"[^A-Za-z0-9_-]", "", request.args.get("code", "")).upper()[:20]
+    if not code or not _redis_client:
+        return {"ok": False, "error": "Sync code or Redis unavailable"}, 400
+    key = f"tesca:profile:{code}"
+    if request.method == "POST":
+        data = request.get_json(silent=True) or {}
+        payload = {
+            "hi": int(data.get("hi", 0)),
+            "dark": str(data.get("dark", "0")),
+            "recent": list(data.get("recent", []))[:5],
+            "pilot": str(data.get("pilot", ""))[:12]
+        }
+        _redis_client.set(key, json.dumps(payload), ex=60*60*24*180)
+        return {"ok": True}
+    raw = _redis_client.get(key)
+    return {"ok": True, "data": json.loads(raw) if raw else None}
 
 if __name__ == '__main__':
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5001)))

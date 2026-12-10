@@ -1,13 +1,11 @@
-services:
+﻿services:
   - type: web
     name: tesca-new
     runtime: python
     plan: free
     buildCommand: pip install -r requirements.txt
-    startCommand: gunicorn --workers 2 --threads 4 apples:app
+    startCommand: gunicorn --preload --workers 1 --threads 8 --timeout 30 apples:app
     envVars:
-      - key: GOOGLE_CLIENT_ID
-        sync: false
       - key: REDIS_URL
         fromService:
           type: keyvalue
