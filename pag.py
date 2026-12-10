@@ -307,7 +307,7 @@ __JS__<div class="bg-rings" style="position:fixed;inset:0;pointer-events:none;ov
       <button type="button" onclick="document.getElementById('tescaAboutModal').style.display='none'" style="background:none;border:none;color:var(--sub);font-size:1.4rem;cursor:pointer">&times;</button>
     </div>
     <p style="font-size:.9rem;margin-bottom:10px"><strong>Tesca</strong> is an ad-free hybrid search engine and browser arcade built by <strong>Jayden</strong>. Results combine Wikipedia, DuckDuckGo, Google News RSS, Wikimedia, and a custom local TF-IDF index.</p>
-    <p style="font-size:.88rem;color:var(--sub);margin-bottom:10px"><strong>Privacy:</strong> Tesca does not sell your searches or run ad trackers. Recent searches, theme settings, and local scores stay in your browser's <code>localStorage</code>.</p>
+    <p style="font-size:.88rem;color:var(--sub);margin-bottom:10px"><strong>Privacy:</strong> Tesca does not sell your searches or run ad trackers. Recent searches, theme settings, and local scores stay in your browser's <code>localStorage</code> unless you choose to back them up with an optional Sync Code.</p>
     <p style="font-size:.85rem;color:var(--sub);margin-bottom:16px"><strong>Shortcuts:</strong> Try <code>!yt</code>, <code>!gh</code>, <code>!w</code>, <code>!g</code>, <code>weather</code>, <code>define word</code>, unit conversions (<code>10 km to miles</code>), or math expressions.</p>
     <button type="button" class="btn" style="width:100%" onclick="document.getElementById('tescaAboutModal').style.display='none'">Got It</button>
   </div>
